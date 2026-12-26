@@ -28,6 +28,7 @@ struct MyMeals: View {
                 }
             }
         }
+        .listStyle(.insetGrouped)
         .overlay {
             if meals.isEmpty {
                 ContentUnavailableView("No Saved Meals", systemImage: "takeoutbag.and.cup.and.straw", description: Text("Save what you eat often, then add it in one tap."))

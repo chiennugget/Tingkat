@@ -113,6 +113,5 @@ struct GoalWeightSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium])
     }
 }

@@ -29,6 +29,7 @@ struct ErrorLogView: View {
                 Text(entry.date.formatted(date: .abbreviated, time: .shortened)).font(.subheadline).foregroundStyle(.secondary)
             }
         }
+        .listStyle(.insetGrouped)
         .overlay {
             if entries.isEmpty { ContentUnavailableView("No Errors", systemImage: "checkmark.circle", description: Text("Problems with saving or importing show here.")) }
         }
