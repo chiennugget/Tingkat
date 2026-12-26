@@ -7,3 +7,9 @@ coverage
 test-results
 playwright-report
 dist-e2e
+
+# iPhone app
+ios/*.xcodeproj
+ios/Caltrack/Support/Info.plist
+ios/build
+ios/dist
