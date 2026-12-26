@@ -133,7 +133,7 @@ struct LoggedRow: View {
             if !stacked { Spacer(minLength: 0) }
             VStack(alignment: stacked ? .leading : .trailing, spacing: 2) {
                 Text("\(entry.total.calories.whole) kcal")
-                Text("\(entry.total.protein.whole) g protein").font(.subheadline).foregroundStyle(.secondary)
+                Text("\(entry.total.protein.whole)g protein").font(.subheadline).foregroundStyle(.secondary)
             }
             .monospacedDigit().fixedSize()
         }

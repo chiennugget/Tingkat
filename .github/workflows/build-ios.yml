@@ -33,6 +33,9 @@ jobs:
         run: swift test
       - name: Build the IPA (unsigned; it is signed on the phone)
         working-directory: ios
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
         run: |
           scripts/build_ipa.sh "$VERSION" "$GITHUB_RUN_NUMBER"
           python3 scripts/make_source.py dist/Caltrack.ipa "$VERSION" "$GITHUB_RUN_NUMBER" "$TAG" dist/apps.json

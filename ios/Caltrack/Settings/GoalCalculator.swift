@@ -77,9 +77,9 @@ struct GoalCalculator: View {
                 Section {
                     LabeledContent("Maintenance", value: "\(profile.maintenanceCalories(weightKg: weightKg).whole) kcal")
                     LabeledContent("Calories", value: "\(goals.calories.whole) kcal")
-                    LabeledContent("Protein", value: "\(goals.protein.whole) g")
-                    LabeledContent("Carbs", value: "\(goals.carbs.whole) g")
-                    LabeledContent("Fat", value: "\(goals.fat.whole) g")
+                    LabeledContent("Protein", value: "\(goals.protein.whole)g")
+                    LabeledContent("Carbs", value: "\(goals.carbs.whole)g")
+                    LabeledContent("Fat", value: "\(goals.fat.whole)g")
                 } header: {
                     Text("Suggested Goals")
                 } footer: {

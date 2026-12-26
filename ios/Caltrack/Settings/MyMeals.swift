@@ -45,7 +45,7 @@ struct MyMeals: View {
     }
 
     private func detail(_ meal: SavedMeal) -> String {
-        let macros = "\(meal.nutrients.protein.whole) g protein"
+        let macros = "\(meal.nutrients.protein.whole)g protein"
         return meal.useCount == 0 ? macros : "\(macros) · logged \(meal.useCount == 1 ? "once" : "\(meal.useCount.whole) times")"
     }
 }

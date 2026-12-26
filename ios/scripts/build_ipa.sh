@@ -4,6 +4,9 @@
 set -eu
 version=$1
 build=$2
+# On this Mac the two public Supabase values come from .env.local, on GitHub from the repo's variables.
+if [ -f .env.local ]; then set -a; . ./.env.local; set +a; fi
+: "${VITE_SUPABASE_URL:?is needed for restaurant search}" "${VITE_SUPABASE_ANON_KEY:?is needed for restaurant search}"
 xcodegen generate -q
 xcodebuild -project Caltrack.xcodeproj -scheme Caltrack -configuration Release \
   -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \

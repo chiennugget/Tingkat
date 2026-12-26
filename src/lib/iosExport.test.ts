@@ -52,6 +52,8 @@ import {
   type Portion,
   type SgDish,
 } from './sgFoods'
+import { parseProduct } from './foodApi'
+import { menuItemName, parseFatSecretFood, parseRestaurantRow, type FatSecretFood, type RestaurantRow } from './restaurantApi'
 import { parseData } from './storage'
 import {
   MEAL_SLOTS,
@@ -295,6 +297,49 @@ describe('files for the iPhone app', () => {
     const prune = [[], ['2026-12-26'], everyDay, everyDay.filter((_, i) => i % 7 === 0), [...everyDay].reverse().filter((_, i) => i % 5 === 0)].map((days) => ({ days, remove: snapshotsToPrune(days, '2026-12-26') }))
     const retries = [0, 1, 2, 3, 4, 5, 6, 20].map((n) => [n, retryDelayMs(n)])
     await expect(lines({ goals, rounding, macros, dates, uploads, prune, retries })).toMatchFileSnapshot(`${FIXTURES}/rules.json`)
+  })
+
+  it('online food answers', async () => {
+    // Made-up rows in each service's shape. Real FatSecret data must never be kept.
+    const r: RestaurantRow = { item_id: 'a', restaurant_name: 'KFC', item_name: 'Zinger', variant: null, basis: 'per_serving', serving_size_g: 202, serving_size_ml: null, calories_kcal: 509, protein_g: 30.4, carbs_g: 41.26, fat_g: 24, confidence: 'Official', region: 'SG', notes: null, source_name: 'Table', source_url: 'https://example.com' }
+    const restaurants = [
+      r,
+      { ...r, item_name: 'KFC Original', variant: '2 pieces', calories_kcal: 545.5 },
+      { ...r, basis: 'per_100ml', serving_size_ml: 354, protein_g: null, confidence: 'Calculated', region: 'JP', notes: 'Hot' },
+      { ...r, basis: 'per_100g', serving_size_g: null, fat_g: 0.05 },
+      { ...r, calories_kcal: null },
+      { ...r, item_name: '' },
+      { ...r, restaurant_name: '', calories_kcal: '120.4' as unknown as number },
+    ]
+    const f: FatSecretFood = { id: '1', name: 'Sandwich', brand: 'Shack', url: 'https://example.com/x', serving: '1 sandwich', serving_g: null, calories_kcal: 550, protein_g: 33, carbs_g: 46.25, fat_g: 25 }
+    const fatSecret = [f, { ...f, serving: '100g' }, { ...f, serving: '100 ML' }, { ...f, brand: null, serving: null }, { ...f, calories_kcal: null }, { ...f, serving: '1100g' }, { ...f, protein_g: null }]
+    const n = { 'energy-kcal_100g': 456.5, proteins_100g: 9.33, carbohydrates_100g: 61.2, fat_100g: '18.05' }
+    const p = { code: '955', product_name: ' Noodles ', brands: 'Maker, Other', nutriments: n, serving_size: '80 g', serving_quantity: '80' as string | number }
+    const packaged = [
+      p,
+      { ...p, nutriments: { ...n, 'energy-kcal_serving': 370, proteins_serving: 7.5 } },
+      { ...p, serving_size: undefined, serving_quantity: undefined },
+      { ...p, serving_quantity: 0 },
+      { ...p, nutriments: { 'energy-kj_100g': 1900, fat_100g: 1 } },
+      { ...p, nutriments: { energy_100g: 1900 } },
+      { ...p, nutriments: { proteins_100g: 5 } },
+      { ...p, product_name: '  ' },
+      { ...p, brands: undefined },
+    ]
+    const item = (raw: object, i: ReturnType<typeof parseRestaurantRow>) => ({
+      raw,
+      food: i && { name: menuItemName(i), basis: i.basis, nutrients: i.nutrients, usual: i.basis === 'per_serving' ? 1 : (i.servingAmount ?? 100), label: i.basis === 'per_serving' ? (i.variant ?? '1 serving') : null, origin: i.confidence.toLowerCase(), incomplete: i.macrosIncomplete },
+    })
+    await expect(
+      lines({
+        restaurants: restaurants.map((raw) => item(raw, parseRestaurantRow(raw))),
+        fatSecret: fatSecret.map((raw) => item(raw, parseFatSecretFood(raw))),
+        packaged: packaged.map((raw) => {
+          const i = parseProduct(raw)
+          return { raw, food: i && { name: i.brand ? `${i.name} (${i.brand})` : i.name, per100: i.per100g, perServing: i.perServing ?? null, label: i.perServing ? (i.servingSize ?? '1 serving') : '1 serving', grams: i.servingGrams ?? 100 } }
+        }),
+      }),
+    ).toMatchFileSnapshot(`${FIXTURES}/online.json`)
   })
 
   it('changing only housekeeping is not a diary change', () => {

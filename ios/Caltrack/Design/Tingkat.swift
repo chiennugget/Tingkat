@@ -50,7 +50,8 @@ struct Tingkat: View {
     }
 
     private var remaining: some View {
-        let left = goals.calories - total.calories
+        // From the rounded figures beside it, so the three always add up.
+        let left = roundHalfUp(goals.calories) - roundHalfUp(total.calories)
         return VStack(spacing: 0) {
             Text(abs(left).whole).font(.largeTitle.bold()).contentTransition(.numericText())
             Text(left < 0 ? "Over" : "Remaining").font(.subheadline).foregroundStyle(.secondary)
@@ -120,7 +121,7 @@ private struct Tier: View {
             layout {
                 Text(macro.rawValue)
                 if !stacked { Spacer(minLength: 8) }
-                Text("\(Text(eaten.whole).fontWeight(.semibold)) \(Text("/ \(goal.whole) g").foregroundStyle(.secondary))")
+                Text("\(Text(eaten.whole).fontWeight(.semibold)) \(Text("/ \(goal.whole)g").foregroundStyle(.secondary))")
             }
             .font(.subheadline).lineLimit(1).minimumScaleFactor(0.6)
             .padding(.horizontal, 14).padding(.vertical, stacked ? 8 : 0)

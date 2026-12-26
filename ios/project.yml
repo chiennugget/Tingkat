@@ -32,6 +32,10 @@ targets:
         UILaunchScreen:
           UIColorName: LaunchBackground
         ITSAppUsesNonExemptEncryption: false
+        NSCameraUsageDescription: Tingkat reads the barcodes on food packets to look up their calories.
+        # The same public values the website is built with. Never a secret key.
+        SupabaseURL: ${VITE_SUPABASE_URL}
+        SupabaseKey: ${VITE_SUPABASE_ANON_KEY}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
     settings:

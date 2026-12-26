@@ -62,7 +62,7 @@ struct NumberRow: View {
 
     var body: some View {
         LabeledContent(label) {
-            HStack(spacing: 4) {
+            HStack(spacing: unit == "g" ? 0 : 4) {
                 TextField(label, text: $text, prompt: Text(prompt))
                     .keyboardType(.decimalPad).multilineTextAlignment(.trailing).focused($focused)
                 Text(unit).foregroundStyle(.secondary).accessibilityHidden(true)
@@ -122,9 +122,9 @@ struct NutritionSection: View {
     var body: some View {
         Section("Nutrition") {
             LabeledContent("Calories", value: "\(total.calories.whole) kcal")
-            LabeledContent("Protein", value: "\(total.protein.whole) g")
-            LabeledContent("Carbs", value: "\(total.carbs.whole) g")
-            LabeledContent("Fat", value: "\(total.fat.whole) g")
+            LabeledContent("Protein", value: "\(total.protein.whole)g")
+            LabeledContent("Carbs", value: "\(total.carbs.whole)g")
+            LabeledContent("Fat", value: "\(total.fat.whole)g")
         }
         .monospacedDigit()
     }
