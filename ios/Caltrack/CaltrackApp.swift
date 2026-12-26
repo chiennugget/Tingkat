@@ -4,7 +4,7 @@ import SwiftUI
 struct CaltrackApp: App {
     var body: some Scene {
         WindowGroup {
-            InstallCheckView()
+            PartsPreview()
         }
     }
 }
