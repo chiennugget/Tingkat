@@ -18,6 +18,8 @@ public final class DiaryStore {
     public private(set) var problem: Problem?
     /// True while the latest change isn't on disk.
     public private(set) var saveFailed = false
+    /// Told after every change, for cloud backup.
+    @ObservationIgnored var changed: ((_ before: AppData) -> Void)?
     /// Newest last. Kept only while the app is open.
     private var changes: [DiaryChange] = []
 
@@ -34,8 +36,10 @@ public final class DiaryStore {
     /// Every change goes through here, so none can be shown without being saved.
     @discardableResult
     public func edit<Result>(_ change: (inout AppData) -> Result) -> Result {
+        let before = data
         let result = change(&data)
         save()
+        changed?(before)
         return result
     }
 
@@ -66,10 +70,12 @@ public final class DiaryStore {
         for file in files where file.lastPathComponent.hasPrefix("diary") {
             guard (try? FileManager.default.removeItem(at: file)) != nil else { return false }
         }
+        let before = data
         data = AppData()
         changes = []
         problem = nil
         saveFailed = false
+        changed?(before)
         return true
     }
 
@@ -86,10 +92,12 @@ public final class DiaryStore {
             let kept = folder.appending(path: "diary-unreadable-\(Int(Date.now.milliseconds)).json")
             guard (try? FileManager.default.moveItem(at: file, to: kept)) != nil else { return false }
         }
+        let before = data
         problem = nil
         data = diary
         changes = []
         save()
+        changed?(before)
         return true
     }
 

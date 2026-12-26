@@ -7,6 +7,7 @@ struct RootView: View {
     /// Reads the diary from disk again, for when the phone couldn't open it the first time.
     let reopen: () -> Void
     @Environment(DiaryStore.self) private var store
+    @Environment(Cloud.self) private var cloud: Cloud?
     @Environment(\.scenePhase) private var phase
     @State private var today = Day.key()
     @State private var screen = Screen.today
@@ -22,9 +23,11 @@ struct RootView: View {
                 if failed { ErrorLog.shared.add("The diary could not be saved.") }
             }
             .onChange(of: phase) { _, phase in
+                if phase == .background { cloud?.leaveApp() }
                 guard phase == .active else { return }
                 today = Day.key()
                 store.retrySave()
+                cloud?.backup.resume()
             }
             .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in today = Day.key() }
     }

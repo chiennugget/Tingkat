@@ -7,6 +7,8 @@ struct RepairView: View {
     var reopen: () -> Void
     @Environment(DiaryStore.self) private var store
     @State private var importing = false
+    @State private var openingCloud = false
+    @Environment(Cloud.self) private var cloud: Cloud?
     @State private var startingOver = false
     @State private var failed = false
 
@@ -23,13 +25,17 @@ struct RepairView: View {
                         Text("From just before your last change, with \(copy.contents).")
                     }
                 }
-                Section { Button("Import a Backup") { importing = true } }
+                Section {
+                    if cloud != nil { Button("Restore From Cloud Backup") { openingCloud = true } }
+                    Button("Import a Backup") { importing = true }
+                }
                 Section { Button("Start Fresh", role: .destructive) { startingOver = true } } footer: {
                     Text("Whatever you choose, the file that didn’t open is kept on this iPhone.")
                 }
             }
         }
         .onAppear { ErrorLog.shared.add("The diary file could not be opened (\(problem.reason)).") }
+        .sheet(isPresented: $openingCloud) { if let cloud { CloudBackupSheet(cloud: cloud) } }
         .importsBackup(isPresented: $importing) { resolve(with: $0.restored()) }
         .alert("Start With an Empty Diary?", isPresented: $startingOver) {
             Button("Start Fresh", role: .destructive) { resolve(with: AppData()) }

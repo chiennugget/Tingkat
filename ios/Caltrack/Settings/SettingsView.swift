@@ -2,9 +2,10 @@ import CaltrackCore
 import SwiftUI
 
 struct SettingsView: View {
-    enum Page: String, Hashable { case goals, calculator, meals, backup, errors }
+    enum Page: String, Hashable { case goals, calculator, meals, cloud, backup, errors }
 
     @Environment(DiaryStore.self) private var store
+    @Environment(Cloud.self) private var cloud: Cloud?
     @State private var path: [Page] = []
 
     var body: some View {
@@ -21,9 +22,10 @@ struct SettingsView: View {
                     }
                 }
                 Section {
-                    NavigationLink("Backup and Export", value: Page.backup)
+                    if let cloud { NavigationLink(value: Page.cloud) { LabeledContent("Cloud Backup", value: cloud.backup.title) } }
+                    NavigationLink("Import and Export", value: Page.backup)
                 } footer: {
-                    Text("Your diary is kept only on this iPhone. Export a backup before you delete the app.")
+                    if cloud?.backup.email == nil { Text("Your diary is kept only on this iPhone. Turn on Cloud Backup so you don’t lose it with the phone.") }
                 }
                 Section {
                     LabeledContent("Version", value: version)
@@ -37,6 +39,7 @@ struct SettingsView: View {
                 case .goals: GoalsForm(goals: settings.goals, isFirstRun: false)
                 case .calculator: GoalCalculator(data: store.data)
                 case .meals: MyMeals()
+                case .cloud: if let cloud { CloudBackupView(cloud: cloud) }
                 case .backup: BackupView()
                 case .errors: ErrorLogView()
                 }

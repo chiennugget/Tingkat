@@ -28,7 +28,7 @@ struct BackupView: View {
             }
             Section { Button("Delete All Data", role: .destructive) { deleting = true } }
         }
-        .navigationTitle("Backup and Export").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("Import and Export").navigationBarTitleDisplayMode(.inline)
         .toolbar { UndoButton(scope: .diary) }
         .importsBackup(isPresented: $importing) { found = $0 }
         .alert("Replace Your Diary?", isPresented: Binding { found != nil } set: { if !$0 { found = nil } }, presenting: found) { backup in
@@ -41,7 +41,7 @@ struct BackupView: View {
             Button("Delete", role: .destructive) { deleteFailed = !store.deleteEverything() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Your diary, weigh-ins, saved meals and goals will be removed from this iPhone. You can’t undo this.")
+            Text("Your diary, weigh-ins, saved meals and goals will be removed from this iPhone. You can’t undo this. Cloud backups stay.")
         }
         .alert("Couldn’t Delete Your Data", isPresented: $deleteFailed) {} message: { Text("Restart your iPhone, then try again.") }
     }

@@ -3,11 +3,13 @@ import CaltrackCore
 import Foundation
 
 extension DiaryStore {
+    static let sampleFolder = URL.applicationSupportDirectory.appending(path: "Sample")
+
     /// For trying the app in the simulator: `-sample full`, `day` (nothing logged today), `new` or `damaged`.
     /// Kept in its own folder, so the real diary is never touched. Add `-keep` to reopen it as it was left.
     static func sampleForTesting() -> DiaryStore? {
         guard let kind = UserDefaults.standard.string(forKey: "sample") else { return nil }
-        let folder = URL.applicationSupportDirectory.appending(path: "Sample")
+        let folder = sampleFolder
         if CommandLine.arguments.contains("-keep") { return DiaryStore(folder: folder) }
         try? FileManager.default.removeItem(at: folder)
         let store = DiaryStore(folder: folder)
@@ -22,7 +24,7 @@ extension DiaryStore {
 
 extension AppData {
     /// Eleven weeks of hawker meals and weigh-ins, the same on every run.
-    fileprivate static func sample(today: DateKey, logToday: Bool) -> AppData {
+    static func sample(today: DateKey, logToday: Bool) -> AppData {
         var data = AppData()
         data.meta.onboarded = true
         data.settings.goals = Goals(calories: 1900, protein: 110, carbs: 200, fat: 63)

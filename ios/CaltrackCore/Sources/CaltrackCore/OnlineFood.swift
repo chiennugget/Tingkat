@@ -191,7 +191,7 @@ struct PackagedProduct: Decodable {
 /// Searches the three online sources. Nothing is cached, because FatSecret doesn't allow it.
 public struct OnlineFoodClient: Sendable {
     public struct Supabase: Sendable {
-        var url: URL, key: String
+        public let url: URL, key: String
 
         /// Nil when the app was built without them, which switches restaurants and FatSecret off.
         public init?(url: String?, key: String?) {
@@ -202,7 +202,7 @@ public struct OnlineFoodClient: Sendable {
 
     public struct BadReply: Error { public var status: Int }
 
-    private let supabase: Supabase?
+    public let supabase: Supabase?
     private let session: URLSession
 
     /// `agent` is the app's name and version, which Open Food Facts asks for.

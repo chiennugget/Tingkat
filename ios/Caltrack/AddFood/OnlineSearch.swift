@@ -100,12 +100,6 @@ final class OnlineSearch {
     }
 }
 
-extension Error {
-    var isOffline: Bool {
-        [.notConnectedToInternet, .networkConnectionLost, .dataNotAllowed, .internationalRoamingOff].contains((self as? URLError)?.code)
-    }
-}
-
 extension OnlineFood {
     /// What tapping + logs, such as "541 kcal · Tall", with the menu it's from when that isn't Singapore's.
     var summary: String {

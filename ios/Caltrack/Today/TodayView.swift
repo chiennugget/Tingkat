@@ -4,7 +4,9 @@ import SwiftUI
 struct TodayView: View {
     var today: DateKey
     @Environment(DiaryStore.self) private var store
+    @Environment(Cloud.self) private var cloud: Cloud?
     @Environment(\.dynamicTypeSize) private var size
+    @State private var openingCloud = false
     @State private var day: DateKey
     @State private var adding = false
     @State private var picking = false
@@ -20,6 +22,7 @@ struct TodayView: View {
         let entries = store.data.entries(on: day)
         NavigationStack {
             List {
+                if let cloud, let notice = cloud.backup.notice { BackupNotice(cloud: cloud, notice: notice) { openingCloud = true } }
                 Section { Tingkat(total: entries.total, goals: store.data.settings.goals) }
                 if entries.isEmpty {
                     empty.listRowBackground(Color.clear)
@@ -41,6 +44,7 @@ struct TodayView: View {
             }
             .floatingAdd("Add Food") { adding = true }
             .sheet(isPresented: $adding) { AddFood(store: store, day: day, slot: .now) }
+            .sheet(isPresented: $openingCloud) { if let cloud { CloudBackupSheet(cloud: cloud) } }
             .sheet(item: $editing) { EditFood(entry: $0) }
         }
         .sensoryFeedback(.impact(weight: .light), trigger: logged)

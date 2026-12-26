@@ -13,6 +13,9 @@ settings:
 packages:
   CaltrackCore:
     path: CaltrackCore
+  Supabase:
+    url: https://github.com/supabase/supabase-swift
+    exactVersion: 2.56.0
 targets:
   Caltrack:
     type: application
@@ -22,6 +25,9 @@ targets:
         excludes: ["Support/**"]
     dependencies:
       - package: CaltrackCore
+      # Only its sign-in part.
+      - package: Supabase
+        product: Auth
     scheme: {}
     info:
       path: Caltrack/Support/Info.plist
