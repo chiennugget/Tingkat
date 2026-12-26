@@ -13,3 +13,4 @@ ios/*.xcodeproj
 ios/Caltrack/Support/Info.plist
 ios/build
 ios/dist
+.build

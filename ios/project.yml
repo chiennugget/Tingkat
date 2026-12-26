@@ -10,6 +10,9 @@ settings:
     # The GitHub build replaces both numbers.
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
+packages:
+  CaltrackCore:
+    path: CaltrackCore
 targets:
   Caltrack:
     type: application
@@ -17,6 +20,8 @@ targets:
     sources:
       - path: Caltrack
         excludes: ["Support/**"]
+    dependencies:
+      - package: CaltrackCore
     scheme: {}
     info:
       path: Caltrack/Support/Info.plist
