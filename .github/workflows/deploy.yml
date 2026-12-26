@@ -1,9 +1,12 @@
 name: Test & deploy to GitHub Pages
 
 on:
+  # iPhone-only changes don't touch the website, so they skip its tests and deploy.
   push:
     branches: [main]
+    paths-ignore: ['ios/**', '.github/workflows/build-ios.yml']
   pull_request:
+    paths-ignore: ['ios/**', '.github/workflows/build-ios.yml']
   workflow_dispatch:
 
 permissions:

@@ -64,12 +64,16 @@ src/
 e2e/            # Playwright specs (smoke, logging, data safety, accessibility)
 ```
 
-## Roadmap: native app
+## iPhone app
 
-The code is laid out so it can move to React Native / Expo later:
-- Everything in `src/lib/` is plain TypeScript with no DOM dependencies, so it can be copied as-is.
-- Storage goes through the `StorageAdapter` interface in `src/lib/storage.ts`. Swap `localStorage` for MMKV or AsyncStorage.
-- `Store` is a plain class with a `subscribe`/`getState` pair, so it plugs into `useSyncExternalStore` the same way.
-- On native, use `expo-camera` for barcodes and `victory-native` or `react-native-gifted-charts` for charts.
+A separate native app (SwiftUI, iOS 27) is being built in `ios/`. The website doesn't depend on it.
 
-Other ideas: recipe builder (combine foods into a meal), micronutrients, intermittent fasting timer, body measurements, optional cloud sync.
+To install it, add this source in SideStore:
+
+`https://github.com/chiennugget/calorie-tracker/releases/latest/download/apps.json`
+
+To work on it, install Xcode 27 and XcodeGen, then run `xcodegen generate` in `ios/` and open `Caltrack.xcodeproj`. Merging a change under `ios/` to `main` builds a new version and publishes it to that source (`.github/workflows/build-ios.yml`).
+
+## Roadmap
+
+Ideas: recipe builder (combine foods into a meal), micronutrients, intermittent fasting timer, body measurements, optional cloud sync.
