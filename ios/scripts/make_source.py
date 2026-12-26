@@ -17,12 +17,12 @@ size = os.path.getsize(ipa)
 date = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 source = {
-    "name": "Caltrack",
+    "name": "Tingkat",
     "identifier": f"io.github.{owner.lower()}.caltrack.source",
     "sourceURL": f"https://github.com/{repo}/releases/latest/download/apps.json",
     "apps": [
         {
-            "name": "Caltrack",
+            "name": "Tingkat",
             "bundleIdentifier": f"io.github.{owner.lower()}.caltrack",
             "developerName": owner,
             "subtitle": "Calorie and macro diary for Singapore food.",

@@ -58,5 +58,5 @@ jobs:
         run: |
           gh release create "$TAG" Caltrack.ipa apps.json \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
-            --title "Caltrack for iPhone $VERSION" \
+            --title "Tingkat for iPhone $VERSION" \
             --notes "Install or update through SideStore with this source: https://github.com/$GITHUB_REPOSITORY/releases/latest/download/apps.json"

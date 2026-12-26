@@ -13,7 +13,7 @@ struct BackupView: View {
         let data = store.data, today = Day.key()
         Form {
             Section {
-                let name = "caltrack-backup-\(today).json"
+                let name = "tingkat-backup-\(today).json"
                 ShareLink(item: BackupFile(data: data, name: name), preview: SharePreview(name)) { Label("Export Backup", systemImage: "square.and.arrow.up") }
                 Button("Import Backup", systemImage: "square.and.arrow.down") { importing = true }
             } footer: {
@@ -70,8 +70,8 @@ private struct BackupImporter: ViewModifier {
                 } catch {
                     ErrorLog.shared.add("Import failed: \(error.localizedDescription)")
                     problem = switch error as? ImportError {
-                    case .newerVersion: "It was made by a newer version of Caltrack. Update this app, then import it again."
-                    case .some: "It’s damaged, or it isn’t a Caltrack backup. Your diary hasn’t changed."
+                    case .newerVersion: "It was made by a newer version of the app. Update this app, then import it again."
+                    case .some: "It’s damaged, or it isn’t a Tingkat or Caltrack backup. Your diary hasn’t changed."
                     case nil: "The file couldn’t be opened. If it’s in iCloud, download it in Files first."
                     }
                 }

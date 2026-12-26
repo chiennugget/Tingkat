@@ -41,7 +41,7 @@ struct RepairView: View {
     private var explanation: String {
         switch problem.reason {
         case .damaged: "The file it’s kept in is damaged."
-        case .newerVersion: "It was saved by a newer version of Caltrack. Update the app to open it."
+        case .newerVersion: "It was saved by a newer version of Tingkat. Update the app to open it."
         case .unreadable: "This iPhone couldn’t read the file. Trying again often works."
         }
     }

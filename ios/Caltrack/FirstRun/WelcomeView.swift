@@ -13,7 +13,7 @@ struct WelcomeView: View {
                     VStack(spacing: 8) {
                         Image("AppMark").clipShape(.rect(cornerRadius: 29, style: .continuous))
                             .accessibilityHidden(true).padding(.bottom, 16)
-                        Text("Caltrack").font(.largeTitle.bold())
+                        Text("Tingkat").font(.largeTitle.bold())
                         Text("Log what you eat, from chicken rice to teh C, and see how it adds up.")
                             .foregroundStyle(.secondary).multilineTextAlignment(.center)
                     }

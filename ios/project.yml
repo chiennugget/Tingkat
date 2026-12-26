@@ -26,7 +26,7 @@ targets:
     info:
       path: Caltrack/Support/Info.plist
       properties:
-        CFBundleDisplayName: Caltrack
+        CFBundleDisplayName: Tingkat
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen:

@@ -66,7 +66,7 @@ e2e/            # Playwright specs (smoke, logging, data safety, accessibility)
 
 ## iPhone app
 
-A separate native app (SwiftUI, iOS 27) is being built in `ios/`. The website doesn't depend on it.
+Tingkat, a separate native app (SwiftUI, iOS 27), is being built in `ios/`. The website doesn't depend on it.
 
 To install it, add this source in SideStore or LiveContainer:
 
