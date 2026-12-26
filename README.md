@@ -68,11 +68,13 @@ e2e/            # Playwright specs (smoke, logging, data safety, accessibility)
 
 A separate native app (SwiftUI, iOS 27) is being built in `ios/`. The website doesn't depend on it.
 
-To install it, add this source in SideStore:
+To install it, add this source in SideStore or LiveContainer:
 
 `https://github.com/chiennugget/calorie-tracker/releases/latest/download/apps.json`
 
 To work on it, install Xcode 27 and XcodeGen, then run `xcodegen generate` in `ios/` and open `Caltrack.xcodeproj`. Merging a change under `ios/` to `main` builds a new version and publishes it to that source (`.github/workflows/build-ios.yml`).
+
+The diary's rules and storage are in the Swift package `ios/CaltrackCore`. They must give the same answers as `src/lib`, so after changing a rule or a dish there, run `npx vitest run iosExport -u` and commit the updated files. Run the package's own tests with `swift test` in `ios/CaltrackCore`.
 
 ## Roadmap
 
