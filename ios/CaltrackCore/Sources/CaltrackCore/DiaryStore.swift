@@ -18,6 +18,8 @@ public final class DiaryStore {
     public private(set) var problem: Problem?
     /// True while the latest change isn't on disk.
     public private(set) var saveFailed = false
+    /// Newest last. Kept only while the app is open.
+    private var changes: [DiaryChange] = []
 
     private let folder: URL
     private var file: URL { folder.appending(path: "diary.json") }
@@ -37,6 +39,40 @@ public final class DiaryStore {
         return result
     }
 
+    /// An `edit` that can be undone from the screen it was made on.
+    public func change(_ name: String, in scope: DiaryChange.Scope, _ edit: (inout AppData) -> Void) {
+        let before = data
+        self.edit(edit)
+        guard data != before else { return }
+        changes.append(DiaryChange(name: name, scope: scope, before: before, after: data))
+        if changes.count > 30 { changes.removeFirst() }
+    }
+
+    /// What Undo would take back on that screen, such as "Delete Laksa".
+    public func undoName(in scope: DiaryChange.Scope) -> String? {
+        changes.last { $0.scope == scope }?.name
+    }
+
+    public func undo(in scope: DiaryChange.Scope) {
+        guard let i = changes.lastIndex(where: { $0.scope == scope }) else { return }
+        let change = changes.remove(at: i)
+        edit { $0.takeBack(change) }
+    }
+
+    /// Removes the diary and every spare copy of it from the phone. Returns false if a file is still there.
+    @discardableResult
+    public func deleteEverything() -> Bool {
+        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        for file in files where file.lastPathComponent.hasPrefix("diary") {
+            guard (try? FileManager.default.removeItem(at: file)) != nil else { return false }
+        }
+        data = AppData()
+        changes = []
+        problem = nil
+        saveFailed = false
+        return true
+    }
+
     public func retrySave() {
         if saveFailed { save() }
     }
@@ -52,6 +88,7 @@ public final class DiaryStore {
         }
         problem = nil
         data = diary
+        changes = []
         save()
         return true
     }

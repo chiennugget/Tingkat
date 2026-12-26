@@ -20,13 +20,14 @@ extension AppData {
         entries.removeAll { ids.contains($0.id) }
     }
 
-    /// Copies a whole day, or one meal of it, and returns the new entries (for Undo).
+    /// Copies a whole day, one meal of it, or only the entries in `ids`, and returns the new entries (for Undo).
     @discardableResult
     public mutating func copyEntries(
         from day: DateKey, slot: MealSlot? = nil, to newDay: DateKey, slot newSlot: MealSlot? = nil,
-        now: Double = Date.now.milliseconds
+        only ids: Set<String>? = nil, now: Double = Date.now.milliseconds
     ) -> [FoodEntry] {
         let copies = entries(on: day, slot: slot)
+            .filter { ids?.contains($0.id) ?? true }
             .stablySorted { $0.createdAt < $1.createdAt }
             .enumerated()
             .map { offset, original in

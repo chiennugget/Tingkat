@@ -13,6 +13,15 @@ public enum Day {
         return format(c.year!, c.month!, c.day!)
     }
 
+    /// Midday on that day, for showing it or handing it to a date picker.
+    public static func date(_ key: DateKey, in timeZone: TimeZone = .current) -> Date {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let parts = key.split(separator: "-").map { Int($0) ?? 0 }
+        guard parts.count == 3 else { return .now }
+        return calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2], hour: 12)) ?? .now
+    }
+
     public static func adding(_ days: Int, to key: DateKey) -> DateKey {
         self.key(number: number(key) + days)
     }

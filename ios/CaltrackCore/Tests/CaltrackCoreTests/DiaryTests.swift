@@ -43,6 +43,15 @@ struct DiaryEditTests {
         #expect(data.copyEntries(from: "2020-01-01", to: "2026-12-27").isEmpty)
     }
 
+    @Test func copyingChosenDishesLeavesTheRest() {
+        var data = AppData()
+        let laksa = entry("Laksa"), kopi = entry("Kopi")
+        data.log(laksa)
+        data.log(kopi)
+        #expect(data.copyEntries(from: laksa.date, to: "2026-12-27", only: [kopi.id]).map(\.name) == ["Kopi"])
+        #expect(data.entries(on: "2026-12-27").count == 1)
+    }
+
     @Test func oneWeighInPerDay() {
         var data = AppData()
         data.log(WeighIn(date: "2026-12-26", weightKg: 70))
