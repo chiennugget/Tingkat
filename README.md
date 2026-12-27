@@ -32,13 +32,6 @@ If adding the source doesn't work, download `Tingkat.ipa` from the [latest relea
 
 With a free Apple Account, apps stop opening after 7 days. Use **Refresh All** in SideStore once a week to keep Tingkat working.
 
-## Moving from the Caltrack website
-
-1. On the website, export a backup from **Settings**.
-2. Send the file to your iPhone, for example with AirDrop or iCloud Drive.
-3. On Tingkat's first screen, tap **Restore a Backup**, then **From a File**. If you've already started a diary, use **Settings → Import and Export → Import Backup**, which replaces it.
-
-If you use cloud backup on the website, choose **From Cloud Backup** instead and sign in with the same email.
 
 ## Your data
 
