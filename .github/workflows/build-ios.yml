@@ -1,11 +1,11 @@
-name: Build iPhone app
+name: Build Tingkat
 
 on:
   push:
     branches: [main]
-    paths: ['ios/**', '.github/workflows/build-ios.yml']
+    paths: ['tingkat-code/ios/**', '.github/workflows/build-ios.yml']
   pull_request:
-    paths: ['ios/**', '.github/workflows/build-ios.yml']
+    paths: ['tingkat-code/ios/**', '.github/workflows/build-ios.yml']
   workflow_dispatch:
 
 permissions:
@@ -29,17 +29,20 @@ jobs:
       - run: which xcodegen || brew install xcodegen
       # Includes replaying the web app's answers, so a build whose sums differ is never published.
       - name: Test the diary rules
-        working-directory: ios/CaltrackCore
+        working-directory: tingkat-code/ios/CaltrackCore
         run: swift test
       - name: Build the IPA (unsigned; it is signed on the phone)
-        working-directory: ios
+        working-directory: tingkat-code/ios
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
         run: |
           scripts/build_ipa.sh "$VERSION" "$GITHUB_RUN_NUMBER"
-          python3 scripts/make_source.py dist/Caltrack.ipa "$VERSION" "$GITHUB_RUN_NUMBER" "$TAG" dist/apps.json
+          python3 scripts/make_source.py dist/Tingkat.ipa "$VERSION" "$GITHUB_RUN_NUMBER" "$TAG" dist/apps.json
       - uses: actions/upload-artifact@v4
         with:
-          name: caltrack-ios
-          path: ios/dist
+          name: tingkat-ios
+          path: tingkat-code/ios/dist
           if-no-files-found: error
 
   # Only main publishes, so unmerged changes never reach SideStore.
@@ -52,11 +55,11 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: caltrack-ios
+          name: tingkat-ios
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$TAG" Caltrack.ipa apps.json \
+          gh release create "$TAG" Tingkat.ipa apps.json \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
-            --title "Caltrack for iPhone $VERSION" \
+            --title "Tingkat for iPhone $VERSION" \
             --notes "Install or update through SideStore with this source: https://github.com/$GITHUB_REPOSITORY/releases/latest/download/apps.json"

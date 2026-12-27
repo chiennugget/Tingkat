@@ -1,0 +1,53 @@
+name: Caltrack
+options:
+  bundleIdPrefix: io.github.chiennugget
+  deploymentTarget:
+    iOS: "27.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    # The GitHub build replaces both numbers.
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+packages:
+  CaltrackCore:
+    path: CaltrackCore
+  Supabase:
+    url: https://github.com/supabase/supabase-swift
+    exactVersion: 2.56.0
+targets:
+  Caltrack:
+    type: application
+    platform: iOS
+    sources:
+      - path: Caltrack
+        excludes: ["Support/**"]
+    dependencies:
+      - package: CaltrackCore
+      # Only its sign-in part.
+      - package: Supabase
+        product: Auth
+    scheme: {}
+    info:
+      path: Caltrack/Support/Info.plist
+      properties:
+        CFBundleDisplayName: Tingkat
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        ITSAppUsesNonExemptEncryption: false
+        NSCameraUsageDescription: Tingkat reads the barcodes on food packets to look up their calories.
+        # The same public values the website is built with. Never a secret key.
+        SupabaseURL: ${VITE_SUPABASE_URL}
+        SupabaseKey: ${VITE_SUPABASE_ANON_KEY}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.chiennugget.caltrack
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        GENERATE_INFOPLIST_FILE: NO

@@ -1,81 +1,75 @@
-# Caltrack
+# Tingkat
 
-Caltrack is a free, private calorie and macro tracker with the everyday MyFitnessPal features and no paywall. It runs in the browser and can be installed to your phone's home screen as a PWA. All data stays on your device.
+An iPhone app for logging what you eat, from chicken rice to teh C, and seeing how it adds up. It's free, and your diary stays on your phone unless you turn on cloud backup.
 
-**Live app:** https://chiennugget.github.io/calorie-tracker/
+It's named after the tingkat, the stacked lunch box used to carry home-cooked meals.
 
-## Features
+## What it does
 
-**Food diary**
-- **Quick add**: log one-off meals (like dinner out) with a custom name, calories, protein, carbs and fat. If you leave calories blank, they're worked out from the macros, and you get a warning when the numbers don't add up.
-- **My meals**: save meals and add them again in one tap. You can sort by most used, most recent or A–Z.
-- **Recent**: your usual foods for each meal (ranked by how often you have them then), whole recent meals you can log again in one tap, and everything else you've eaten lately.
-- **Singapore hawker database**: about 90 hawker and kopitiam dishes (chicken rice, char kway teow, laksa, economy rice, prata, kopi and more) with **portion**, **oil level** and **add-on** adjusters. Works offline.
-- **Food search**: hawker dishes appear as you type. Packaged foods come from the free [Open Food Facts](https://world.openfoodfacts.org) database, logged by grams or by servings.
-- **Barcode scanner**: uses your phone camera. It uses the native BarcodeDetector where available and falls back to ZXing. You can also type a barcode by hand.
-- Breakfast, lunch, dinner and snack sections. **Copy yesterday's meal**, or **copy any meal to another day or meal**, with undo.
-- Edit an entry's servings or meal, delete it with undo, or save any entry to My meals.
+- **Singapore hawker food:** about 90 dishes, with portion, oil level and add-ons to adjust. This works offline.
+- **Restaurants and packaged food:** search menu items from Singapore chains, or scan a barcode.
+- **Quick logging:** your usual foods for each meal, saved meals, and copying meals.
+- **Goals:** daily calories, protein, carbs and fat, with a calculator to suggest them.
+- **Weight:** a trend line that evens out daily water changes, and an estimated date for reaching your goal.
+- **Progress:** calories over time, the week's budget, and your real maintenance calories worked out from what you log.
+- **Backups:** save your diary to a file, or turn on cloud backup in Settings.
 
-**Goals & tracking**
-- Daily calorie and macro goals, shown with a progress ring and bars.
-- A **goal calculator** (Mifflin–St Jeor BMR × activity) that suggests calorie and macro targets for losing, maintaining or gaining weight.
-- **Water** tracking with quick-add buttons (ml or oz).
-- **Exercise** logging with rough presets. Burned calories are shown separately and do not change your remaining calories.
-- A logging streak.
-- A **weekly budget** card: how much of the week's calories are left, and a per-day figure for the rest of the week. Days you didn't log are left out instead of counted as zero.
+The numbers are estimates to help you track, not medical advice.
 
-**Weight**
-- **Daily weigh-ins** (kg or lb), with notes and full history.
-- A smoothed **trend weight** line that evens out daily water swings, plus a goal-weight line and 7-day and total change.
+## Install
 
-**Progress**
-- Charts of calories against your goal over 7, 30 or 90 days.
-- Average macro split, calories per meal, and days on target.
-- **Your real maintenance**: an adaptive estimate from what you ate and how your trend weight moved over the last 4 weeks, with a one-tap "use as my goal" for your target rate.
-- A **goal-weight date** projected from your current pace (also shown on the Weight tab).
+You need an iPhone with **iOS 27 or newer** and [SideStore](https://sidestore.io), which signs the app with your own Apple Account ([how to install SideStore](https://docs.sidestore.io)).
 
-**Your data**
-- Stored on the device only, with no account.
-- JSON backup export and import, plus CSV export of your diary and weigh-ins.
-- Works offline (service worker).
-- A **backup reminder** after the first week, then every 14 days. You get a warning if a change can't be saved (storage full or private browsing), and the app asks the browser to keep its storage persistent.
-- Older data and backups are migrated automatically. Imports are validated row by row, so one corrupt row doesn't break a restore.
-- Multiple open tabs stay in sync.
+1. In SideStore, open **Sources**, tap **+** and paste:
 
-## Development
+   ```
+   https://github.com/chiennugget/calorie-tracker/releases/latest/download/apps.json
+   ```
 
-```bash
-npm install
-npm run dev      # http://localhost:5173/calorie-tracker/
-npm test         # unit tests for the core logic (vitest)
-npm run e2e      # Playwright E2E on iPhone + desktop viewports, with axe accessibility checks
-npm run build
-```
+2. Open the **Tingkat** source and tap **Get**. New versions then show up in SideStore as updates.
 
-Pushing to `main` runs lint, unit tests, the build and the E2E suite, then deploys to GitHub Pages (`.github/workflows/deploy.yml`).
+If adding the source doesn't work, download `Tingkat.ipa` from the [latest release](https://github.com/chiennugget/calorie-tracker/releases/latest) and open it in SideStore, under **My Apps**, with **+**.
 
-## Project structure
+With a free Apple Account, apps stop opening after 7 days. Use **Refresh All** in SideStore once a week to keep Tingkat working.
 
-```
-src/
-  lib/          # framework-agnostic core (types, store, nutrition maths, storage, food API)
-  components/   # shared UI: add-food sheet, meal form, barcode scanner, etc.
-  screens/      # Diary, Progress, Weight, Settings
-e2e/            # Playwright specs (smoke, logging, data safety, accessibility)
-```
+## Moving from the Caltrack website
 
-## iPhone app
+1. On the website, export a backup from **Settings**.
+2. Send the file to your iPhone, for example with AirDrop or iCloud Drive.
+3. On Tingkat's first screen, tap **Restore a Backup**, then **From a File**. If you've already started a diary, use **Settings → Import and Export → Import Backup**, which replaces it.
 
-A separate native app (SwiftUI, iOS 27) is being built in `ios/`. The website doesn't depend on it.
+If you use cloud backup on the website, choose **From Cloud Backup** instead and sign in with the same email.
 
-To install it, add this source in SideStore or LiveContainer:
+## Your data
 
-`https://github.com/chiennugget/calorie-tracker/releases/latest/download/apps.json`
+- Your diary is kept on your iPhone. There's no account unless you turn on cloud backup.
+- **Cloud backup** is optional. It stores a copy of your diary under your email address in the Supabase database run by this project's owner.
+- **Online food search** sends what you type, or the barcode you scan, to that database and to [Open Food Facts](https://world.openfoodfacts.org).
 
-To work on it, install Xcode 27 and XcodeGen, then run `xcodegen generate` in `ios/` and open `Caltrack.xcodeproj`. Merging a change under `ios/` to `main` builds a new version and publishes it to that source (`.github/workflows/build-ios.yml`).
+## What's in this repo
 
-The diary's rules and storage are in the Swift package `ios/CaltrackCore`. They must give the same answers as `src/lib`, so after changing a rule or a dish there, run `npx vitest run iosExport -u` and commit the updated files. Run the package's own tests with `swift test` in `ios/CaltrackCore`.
+| Folder | What it is |
+|---|---|
+| [`tingkat-code/ios`](tingkat-code/ios) | The iPhone app (SwiftUI). Its project and scheme still use the earlier name, Caltrack |
+| [`tingkat-code/supabase`](tingkat-code/supabase) | The database and server code for cloud backup and food search |
+| [`tingkat-code/nutrition-db`](tingkat-code/nutrition-db) | The restaurant nutrition data and the scripts that build it |
+| [`tingkat-code/docs`](tingkat-code/docs) | How to set up cloud backup and restaurant search |
+| [`oldversion`](oldversion) | The original Caltrack website, still live at [chiennugget.github.io/calorie-tracker](https://chiennugget.github.io/calorie-tracker/) |
 
-## Roadmap
+## Build it yourself
 
-Ideas: recipe builder (combine foods into a meal), micronutrients, intermittent fasting timer, body measurements, optional cloud sync.
+You need a Mac with Xcode 27 and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+
+1. Set up your own Supabase project with the [cloud backup guide](tingkat-code/docs/cloud-backup.md), and put its two public values in `tingkat-code/ios/.env.local`.
+2. Build the unsigned app. The two values are the version and the build number:
+
+   ```bash
+   cd tingkat-code/ios
+   scripts/build_ipa.sh 0.1.0 1
+   ```
+
+   The app is saved as `dist/Tingkat.ipa`.
+
+To run the tests for the diary rules, use `swift test` in `tingkat-code/ios/CaltrackCore`.
+
+Merging a change under `tingkat-code/ios` to `main` builds a new version and publishes it as a release.
