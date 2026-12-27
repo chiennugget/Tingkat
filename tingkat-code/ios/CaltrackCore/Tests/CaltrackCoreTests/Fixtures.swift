@@ -4,7 +4,7 @@ import Testing
 
 typealias Object = [String: Any]
 
-/// Loads a file of the web app's answers (see `src/lib/iosExport.test.ts`).
+/// Loads a file of the web app's answers (see `oldversion/src/lib/iosExport.test.ts`).
 func fixture(_ name: String) throws -> Object {
     let url = try #require(Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "Fixtures"))
     return try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? Object)

@@ -9,8 +9,17 @@ playwright-report
 dist-e2e
 
 # iPhone app
-ios/*.xcodeproj
-ios/Caltrack/Support/Info.plist
-ios/build
-ios/dist
+tingkat-code/ios/*.xcodeproj
+tingkat-code/ios/Caltrack/Support/Info.plist
+tingkat-code/ios/build
+tingkat-code/ios/dist
 .build
+
+# Working notes stay on the Mac
+HANDOFF.md
+SPEC.md
+PLAN.md
+PRODUCT.md
+DESIGN.md
+.claude/
+.impeccable/
