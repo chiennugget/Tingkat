@@ -73,7 +73,7 @@ The next push to `main` deploys the app with cloud backup switched on.
 
 ## Local development
 
-Create `.env.local` in the repo root. It's ignored by git via `*.local`.
+Create `.env.local` in `oldversion/` for the website, or in `tingkat-code/ios/` for the iPhone app. It's ignored by git via `*.local`.
 
 ```
 VITE_SUPABASE_URL=https://abcdefgh.supabase.co

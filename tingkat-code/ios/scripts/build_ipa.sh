@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds dist/Caltrack.ipa without signing it. SideStore or DxSign signs it later.
+# Builds dist/Tingkat.ipa without signing it. SideStore or DxSign signs it later.
 # Usage, from ios/: scripts/build_ipa.sh <version> <build>
 set -eu
 version=$1
@@ -15,4 +15,4 @@ xcodebuild -project Caltrack.xcodeproj -scheme Caltrack -configuration Release \
 rm -rf dist
 mkdir -p dist/Payload
 cp -R build/Build/Products/Release-iphoneos/Caltrack.app dist/Payload/
-(cd dist && zip -qry Caltrack.ipa Payload && rm -rf Payload)
+(cd dist && zip -qry Tingkat.ipa Payload && rm -rf Payload)

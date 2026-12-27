@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 ipa, version, build, tag, out = sys.argv[1:6]
 repo = os.environ["GITHUB_REPOSITORY"]
 owner = repo.split("/")[0]
-download = f"https://github.com/{repo}/releases/download/{tag}/Caltrack.ipa"
+download = f"https://github.com/{repo}/releases/download/{tag}/Tingkat.ipa"
 size = os.path.getsize(ipa)
 date = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -27,7 +27,7 @@ source = {
             "developerName": owner,
             "subtitle": "Calorie and macro diary for Singapore food.",
             "localizedDescription": "A private calorie and macro diary with hawker dishes, restaurants and packaged foods.",
-            "iconURL": f"https://raw.githubusercontent.com/{repo}/main/ios/Caltrack/Resources/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
+            "iconURL": f"https://raw.githubusercontent.com/{repo}/main/tingkat-code/ios/Caltrack/Resources/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
             "tintColor": "#2F6B34",
             # Older versions of SideStore read these top-level fields.
             "version": version,

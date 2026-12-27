@@ -1,7 +1,7 @@
 import type { Nutrients } from './types'
 
 /**
- * Restaurant menu search, from two server-side sources (see docs/restaurant-data.md):
+ * Restaurant menu search, from two server-side sources (see tingkat-code/docs/restaurant-data.md):
  *  - our own `restaurant_items` table (Official / Calculated rows for SG chains), via the
  *    `search_restaurant_items` RPC;
  *  - FatSecret, queried live through the `fatsecret-search` Edge Function. FatSecret data must never

@@ -1,12 +1,12 @@
 name: Test & deploy to GitHub Pages
 
 on:
-  # iPhone-only changes don't touch the website, so they skip its tests and deploy.
+  # Only changes to the website run its tests and deploy it.
   push:
     branches: [main]
-    paths-ignore: ['ios/**', '.github/workflows/build-ios.yml']
+    paths: ['oldversion/**', '.github/workflows/deploy.yml']
   pull_request:
-    paths-ignore: ['ios/**', '.github/workflows/build-ios.yml']
+    paths: ['oldversion/**', '.github/workflows/deploy.yml']
   workflow_dispatch:
 
 permissions:
@@ -23,12 +23,16 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: oldversion
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: oldversion/package-lock.json
       - run: npm ci
       - run: npm run lint
       - run: npm test
@@ -39,7 +43,7 @@ jobs:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
           # Live FatSecret search in Add food. Set the variable to "true" once FatSecret is set up
-          # (docs/restaurant-data.md). Unset = hidden.
+          # (tingkat-code/docs/restaurant-data.md). Unset = hidden.
           VITE_FATSECRET_ENABLED: ${{ vars.VITE_FATSECRET_ENABLED }}
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
@@ -49,12 +53,12 @@ jobs:
         if: failure()
         with:
           name: playwright-results
-          path: test-results
+          path: oldversion/test-results
           retention-days: 7
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with:
-          path: dist
+          path: oldversion/dist
 
   deploy:
     if: github.ref == 'refs/heads/main'

@@ -44,7 +44,7 @@ write a clean copy:
 ### Loading into Supabase
 
 `ingest/load_supabase.py` pushes `data/menu_items.csv` into the read-only `restaurant_items` table
-(schema: `supabase/migrations/0002_restaurant_items.sql` in the app repo). It refuses to load any `third_party` row,
+(schema: `supabase/migrations/0002_restaurant_items.sql` in `tingkat-code/`). It refuses to load any `third_party` row,
 tags rows with a build id and removes rows from older builds.
 
 ```bash
@@ -76,5 +76,5 @@ ingest/
   restaurants.py     the 50 chains + audit notes
   adapters/          one module per source; manual/ holds browser-extracted tables
 data/raw/<source>/   cached raw HTML/PDF/JSON for offline rebuilds (gitignored, never published)
-docs/                PLAN.md, SOURCES.md, LIMITATIONS.md
+docs/                SOURCES.md, LIMITATIONS.md
 ```

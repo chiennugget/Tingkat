@@ -1,4 +1,4 @@
-// Feeds the iPhone app in ios/. It writes the hawker list the app ships with, and a set of inputs with
+// Feeds the iPhone app in tingkat-code/ios/. It writes the hawker list the app ships with, and a set of inputs with
 // this code's answers, which the Swift tests must reproduce. After changing any rule or dish here, run
 // `npx vitest run iosExport -u` and commit the updated files.
 import { describe, expect, it } from 'vitest'
@@ -65,7 +65,7 @@ import {
   type WeightGoal,
 } from './types'
 
-const CORE = '../../ios/CaltrackCore'
+const CORE = '../../../tingkat-code/ios/CaltrackCore'
 const RESOURCES = `${CORE}/Sources/CaltrackCore/Resources`
 const FIXTURES = `${CORE}/Tests/CaltrackCoreTests/Fixtures`
 
