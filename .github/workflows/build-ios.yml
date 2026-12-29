@@ -16,14 +16,19 @@ concurrency:
   group: ios-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-env:
-  VERSION: 0.1.${{ github.run_number }}
-  TAG: ios-${{ github.run_number }}
-
 jobs:
   build:
     runs-on: xcode-27
+    outputs:
+      version: ${{ steps.number.outputs.version }}
+      tag: ${{ steps.number.outputs.tag }}
     steps:
+      # Builds up to 0.1.18 were made by hand, ahead of GitHub's own count, so the count is moved past them.
+      - name: Number the build
+        id: number
+        run: |
+          build=$((GITHUB_RUN_NUMBER + 6))
+          { echo "build=$build"; echo "version=0.1.$build"; echo "tag=ios-$build"; } >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
       - run: sudo xcode-select -s /Applications/Xcode_27.3.app
       - run: which xcodegen || brew install xcodegen
@@ -36,9 +41,12 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          BUILD: ${{ steps.number.outputs.build }}
+          VERSION: ${{ steps.number.outputs.version }}
+          TAG: ${{ steps.number.outputs.tag }}
         run: |
-          scripts/build_ipa.sh "$VERSION" "$GITHUB_RUN_NUMBER"
-          python3 scripts/make_source.py dist/Tingkat.ipa "$VERSION" "$GITHUB_RUN_NUMBER" "$TAG" dist/apps.json
+          scripts/build_ipa.sh "$VERSION" "$BUILD"
+          python3 scripts/make_source.py dist/Tingkat.ipa "$VERSION" "$BUILD" "$TAG" dist/apps.json
       - uses: actions/upload-artifact@v4
         with:
           name: tingkat-ios
@@ -58,6 +66,8 @@ jobs:
           name: tingkat-ios
       - env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+          TAG: ${{ needs.build.outputs.tag }}
         run: |
           gh release create "$TAG" Tingkat.ipa apps.json \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
