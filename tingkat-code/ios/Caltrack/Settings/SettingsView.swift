@@ -2,7 +2,7 @@ import CaltrackCore
 import SwiftUI
 
 struct SettingsView: View {
-    enum Page: String, Hashable { case goals, calculator, meals, cloud, backup, errors }
+    enum Page: String, Hashable { case goals, calculator, meals, cloud, backup, sources, errors }
 
     @Environment(DiaryStore.self) private var store
     @Environment(Cloud.self) private var cloud: Cloud?
@@ -29,6 +29,7 @@ struct SettingsView: View {
                 }
                 Section {
                     LabeledContent("Version", value: version)
+                    NavigationLink("Food Sources", value: Page.sources)
                     NavigationLink("Error Log", value: Page.errors)
                 }
             }
@@ -41,6 +42,7 @@ struct SettingsView: View {
                 case .meals: MyMeals()
                 case .cloud: if let cloud { CloudBackupView(cloud: cloud) }
                 case .backup: BackupView()
+                case .sources: FoodSources()
                 case .errors: ErrorLogView()
                 }
             }
@@ -61,4 +63,16 @@ struct SettingsView: View {
     }
 
     private var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "" }
+}
+
+private struct FoodSources: View {
+    var body: some View {
+        Form {
+            HPBSource(title: "Hawker Dishes and Drinks")
+            Section("Tingkat’s Own Estimates") {
+                Text("A few dishes, and add-ons such as extra meat, aren’t in SG FoodID, so their figures are estimates.")
+            }
+        }
+        .navigationTitle("Food Sources").navigationBarTitleDisplayMode(.inline)
+    }
 }

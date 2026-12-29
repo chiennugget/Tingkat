@@ -1,14 +1,15 @@
 import Foundation
 
 extension FoodEntry {
-    /// The same food again: a new entry on another day or meal.
+    /// The same food again: a new entry on another day or meal, with today's numbers if it's from an older list.
     public func again(on day: DateKey, slot: MealSlot, servings: Double = 1, now: Double = Date.now.milliseconds) -> FoodEntry {
-        var copy = self
+        var copy = current
         copy.id = newID()
         copy.date = day
         copy.slot = slot
         copy.servings = servings
         copy.createdAt = now
+        copy.minute = nil
         return copy
     }
 
@@ -20,10 +21,34 @@ extension FoodEntry {
     }
 
     public init(_ order: HawkerOrder, on day: DateKey, slot: MealSlot, servings: Double = 1) {
-        self.init(
-            date: day, slot: slot, name: order.name, nutrients: order.nutrients, servings: servings,
-            servingLabel: order.dish.serving, source: .food, origin: .estimated
-        )
+        self = FoodOrder.dish(order).entry(on: day, slot: slot, servings: servings)
+    }
+}
+
+extension SavedMeal {
+    /// Several dishes as one meal, in the order they were eaten.
+    public init(name: String, dishes: [FoodEntry], now: Double = Date.now.milliseconds) {
+        let items = dishes.map { Item(name: $0.name, nutrients: $0.nutrients, servings: $0.servings, servingLabel: $0.servingLabel, barcode: $0.barcode, origin: $0.origin) }
+        self.init(name: name, nutrients: .zero, createdAt: now)
+        setItems(items)
+    }
+
+    /// Changes the dishes, and the total with them.
+    public mutating func setItems(_ new: [Item]) {
+        items = new
+        nutrients = new.reduce(Nutrients.zero) { $0 + $1.total }.rounded
+    }
+}
+
+extension AppData {
+    /// The last food logged with this barcode, or a saved meal that has it. Scanners and packets disagree
+    /// about leading zeros, so those don't matter.
+    public func food(barcode: String) -> FoodEntry? {
+        func plain(_ code: String) -> Substring { code.filter(\.isNumber).drop { $0 == "0" } }
+        let code = plain(barcode)
+        guard !code.isEmpty else { return nil }
+        if let entry = entries.filter({ $0.barcode.map(plain) == code }).max(by: { $0.createdAt < $1.createdAt }) { return entry }
+        return savedMeals.last { $0.barcode.map(plain) == code }.map { FoodEntry($0, on: "", slot: .snacks) }
     }
 }
 
@@ -70,6 +95,8 @@ public struct QuickAddDraft: Equatable, Sendable {
     public var name = "", calories = "", protein = "", carbs = "", fat = ""
     public var servings = "1", servingLabel = ""
     public var saveToMeals = false
+    /// From a packet nobody has added online, so scanning it again finds this food.
+    public var barcode: String?
 
     public init(name: String = "") { self.name = name }
 
@@ -100,7 +127,7 @@ public struct QuickAddDraft: Equatable, Sendable {
         let label = servingLabel.trimmingCharacters(in: .whitespacesAndNewlines)
         return FoodEntry(
             date: day, slot: slot, name: name.isEmpty ? "Quick add" : name, nutrients: nutrients,
-            servings: Self.number(servings), servingLabel: label.isEmpty ? nil : label, source: .quick
+            servings: Self.number(servings), servingLabel: label.isEmpty ? nil : label, source: .quick, barcode: barcode
         )
     }
 }

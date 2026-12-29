@@ -27,17 +27,25 @@ struct AddFood: View {
         self.day = day
         _slot = State(initialValue: slot)
         _before = State(initialValue: store.data)
-        _suggested = State(initialValue: Suggested(store.data, for: slot))
+        _suggested = State(initialValue: Suggested(store.data, on: day, for: slot))
     }
 
     /// Worked out when the sheet opens or the meal changes, not every time something on screen does.
     private struct Suggested {
         var usual, recent: [FoodEntry]
+        var meals: [PastMeal]
 
-        init(_ data: AppData, for slot: MealSlot) {
-            let usual = data.usualFoods(for: slot, limit: 3).map(\.entry)
-            self.usual = usual
-            recent = Array(data.recentFoods(for: slot).map(\.entry).filter { food in !usual.contains { $0.foodKey == food.foodKey } }.prefix(5))
+        init(_ data: AppData, on day: DateKey, for slot: MealSlot) {
+            // Food from an older list and today's version of it are one food here.
+            var seen: Set<String> = []
+            func foods(_ found: [FoodSuggestion], _ limit: Int) -> [FoodEntry] {
+                var foods: [FoodEntry] = []
+                for food in found.map(\.entry.current) where foods.count < limit && seen.insert(food.foodKey).inserted { foods.append(food) }
+                return foods
+            }
+            usual = foods(data.usualFoods(for: slot, limit: .max), 3)
+            recent = foods(data.recentFoods(for: slot), 5)
+            meals = Array(data.recentMeals(before: day, limit: .max).filter { $0.slot == slot && $0.date != day }.prefix(3).map(\.current))
         }
     }
 
@@ -83,17 +91,37 @@ struct AddFood: View {
                     }
                 }
             }
-            .navigationDestination(for: Hawker.Dish.self) { dish in
-                DishOptions(dish: dish, day: day, slot: slot) { log($0); dismiss() }
+            .navigationDestination(for: FoodOrder.self) { order in
+                OrderOptions(order: order, day: day, slot: slot) { add($0, save: $1); dismiss() }
+            }
+            .navigationDestination(for: PastMeal.self) { meal in
+                PastMealView(meal: meal) { log(meal); dismiss() }
             }
             .navigationDestination(for: Hawker.Category.self) { category in
-                List(Hawker.shared.dishes.filter { $0.category == category.id }) { row($0) }.navigationTitle(category.label)
+                let dishes = Hawker.current.dishes(in: category)
+                List {
+                    if category.id == "drinks" {
+                        Section("Kopi and Teh") { ForEach(Kopitiam.menu, id: \.self) { row(.drink($0)) } }
+                        Section("Other Drinks") { ForEach(dishes) { row(.dish(HawkerOrder($0))) } }
+                    } else {
+                        ForEach(dishes) { row(.dish(HawkerOrder($0))) }
+                    }
+                }
+                .navigationTitle(category.label)
+            }
+            .navigationDestination(for: Builder.self) { builder in
+                List { ForEach(builder.readyPlates) { row(.dish(HawkerOrder($0))) } }
+                    .navigationTitle(builder.isBowl ? "Whole Bowls" : "Whole Plates")
             }
             .navigationDestination(for: OnlineFood.self) { food in
                 OnlineFoodOptions(food: food, day: day, slot: slot) { add($0, save: $1); dismiss() }
             }
             .navigationDestination(for: ScanBarcode.Route.self) { _ in
-                ScanBarcode { path.append($0) } quickAdd: { path = NavigationPath(); source = .quick }
+                ScanBarcode { store.data.food(barcode: $0) } found: { path.append($0) } quickAdd: { code in
+                    draft.barcode = code
+                    path = NavigationPath()
+                    source = .quick
+                }
             }
             .navigationDestination(for: CopyFood.Route.self) { _ in
                 CopyFood(day: day) { dismiss() }
@@ -112,7 +140,7 @@ struct AddFood: View {
         }
         .onChange(of: slot) {
             added = []
-            suggested = Suggested(before, for: slot)
+            suggested = Suggested(before, on: day, for: slot)
         }
         #if DEBUG
         .task {
@@ -137,17 +165,21 @@ struct AddFood: View {
     @ViewBuilder private var food: some View {
         if query.isEmpty {
             if !suggested.usual.isEmpty { Section("Usual for \(slot.title)") { ForEach(suggested.usual) { row($0) } } }
+            if !suggested.meals.isEmpty { Section("Whole Meals") { ForEach(suggested.meals) { row($0) } } }
             if !suggested.recent.isEmpty { Section("Recent") { ForEach(suggested.recent) { row($0) } } }
             if before.entries.isEmpty {
-                Section("Popular") { ForEach(Hawker.shared.popularDishes) { row($0) } }
+                Section("Popular") { ForEach(Hawker.shared.popularDishes) { row(FoodOrder.today($0)) } }
             } else {
                 Section { NavigationLink("Copy From Another Day", value: CopyFood.Route()) }
             }
-            Section("Hawker Dishes") { ForEach(Hawker.shared.categories) { NavigationLink($0.label, value: $0) } }
+            Section("Build Your Own") { ForEach(Builder.all) { row($0) } }
+            Section("Hawker Dishes") { ForEach(Hawker.current.categories) { NavigationLink($0.label, value: $0) } }
         } else {
-            let found = Hawker.shared.search(query)
-            if found.isEmpty && online.foundNothing { nothing(found: "Try another spelling, or add its calories yourself.") }
-            results("Hawker Dishes", found) { row($0) }
+            let drinks = DrinkOrder.search(query), builders = Builder.search(query), found = Hawker.current.search(query, limit: 40)
+            if drinks.isEmpty && builders.isEmpty && found.isEmpty && online.foundNothing { nothing(found: "Try another spelling, or add its calories yourself.") }
+            if !drinks.isEmpty { Section("Kopi and Teh") { ForEach(drinks, id: \.self) { row(.drink($0)) } } }
+            if !builders.isEmpty { Section("Build Your Own") { ForEach(builders) { row($0) } } }
+            results("Hawker Dishes", found) { row(.dish(HawkerOrder($0))) }
             if online.isOffline {
                 Section("Restaurants and Packaged Food") { FailedRow(offline: true, retry: online.retry) }
             } else {
@@ -190,22 +222,39 @@ struct AddFood: View {
         .accessibilityAction(named: "Add", logUsual)
     }
 
-    private func row(_ dish: Hawker.Dish) -> some View {
-        NavigationLink(value: dish) {
-            AddRow(name: dish.name, detail: "\(dish.nutrients.calories.whole) kcal · \(dish.serving)", added: added.contains(dish.name)) {
-                log(FoodEntry(HawkerOrder(dish), on: day, slot: slot))
+    private func row(_ builder: Builder) -> some View {
+        NavigationLink(value: FoodOrder.built(BuiltOrder(builder))) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(builder.name)
+                Text(builder.hint).font(.subheadline).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func row(_ order: FoodOrder) -> some View {
+        NavigationLink(value: order) {
+            AddRow(name: order.name, detail: "\(order.nutrients.calories.whole) kcal · \(order.serving)", added: added.contains(order.name)) {
+                log(order.entry(on: day, slot: slot))
             }
         }
         .navigationLinkIndicatorVisibility(.hidden)
-        .accessibilityAction(named: "Add") { log(FoodEntry(HawkerOrder(dish), on: day, slot: slot)) }
+        .accessibilityAction(named: "Add") { log(order.entry(on: day, slot: slot)) }
+    }
+
+    private func row(_ meal: PastMeal) -> some View {
+        NavigationLink(value: meal) {
+            AddRow(name: meal.entries.names, detail: "\(meal.calories.whole) kcal · \(meal.date.name(today: Day.key()))", added: added.contains(meal.id)) { log(meal) }
+        }
+        .navigationLinkIndicatorVisibility(.hidden)
+        .accessibilityAction(named: "Add") { log(meal) }
     }
 
     @ViewBuilder private func row(_ entry: FoodEntry) -> some View {
         let row = AddRow(name: entry.name, detail: "\(entry.nutrients.calories.whole) kcal · \(entry.servingLabel ?? "1 serving")", added: added.contains(entry.name)) {
             log(entry.again(on: day, slot: slot))
         }
-        if let dish = Hawker.shared.dishes.first(where: { $0.name == entry.name }) {
-            NavigationLink(value: dish) { row }.navigationLinkIndicatorVisibility(.hidden)
+        if let order = FoodOrder(entry) {
+            NavigationLink(value: order) { row }.navigationLinkIndicatorVisibility(.hidden)
                 .accessibilityAction(named: "Add") { log(entry.again(on: day, slot: slot)) }
         } else {
             row
@@ -231,14 +280,15 @@ struct AddFood: View {
     @ViewBuilder private var saved: some View {
         let meals = store.data.savedMeals(matching: query, by: .mostUsed)
         if store.data.savedMeals.isEmpty {
-            ContentUnavailableView("No Saved Meals", systemImage: "takeoutbag.and.cup.and.straw", description: Text("Turn on Save to My Meals in Quick Add to keep something you eat often."))
+            ContentUnavailableView("No Saved Meals", systemImage: "takeoutbag.and.cup.and.straw", description: Text("Turn on Save to My Meals when you add food. To keep a whole meal, touch and hold one of its dishes on Today."))
                 .listRowBackground(Color.clear)
         } else if meals.isEmpty {
             nothing(found: "None of your saved meals match.")
         }
         ForEach(meals) { meal in
-            AddRow(name: meal.name, detail: "\(meal.nutrients.calories.whole) kcal · \(meal.servingLabel ?? "1 serving")", added: added.contains(meal.name)) {
-                log(FoodEntry(meal, on: day, slot: slot))
+            AddRow(name: meal.name, detail: "\(meal.nutrients.calories.whole) kcal · \(meal.serving)", added: added.contains(meal.id)) {
+                store.change("Add \(meal.name)", in: .day(day)) { $0.log(meal, on: day, slot: slot) }
+                withAnimation(.state) { added.append(meal.id) }
             }
         }
     }
@@ -248,6 +298,12 @@ struct AddFood: View {
     private func log(_ entry: FoodEntry, as key: String? = nil) {
         store.change("Add \(entry.name)", in: .day(day)) { $0.log(entry) }
         withAnimation(.state) { added.append(key ?? entry.name) }
+    }
+
+    /// Every dish of it, as one change to undo.
+    private func log(_ meal: PastMeal) {
+        store.change("Add \(meal.slot.title)", in: .day(day)) { $0.copyEntries(from: meal.date, slot: meal.slot, to: day, slot: slot) }
+        withAnimation(.state) { added.append(meal.id) }
     }
 
     private func add(_ entry: FoodEntry, save: Bool) {
@@ -262,6 +318,11 @@ struct AddFood: View {
         add(draft.entry(on: day, slot: slot), save: draft.saveToMeals)
         dismiss()
     }
+}
+
+extension SavedMeal {
+    /// "1 jar" or "3 dishes".
+    var serving: String { items.map { $0.count == 1 ? "1 dish" : "\($0.count) dishes" } ?? servingLabel ?? "1 serving" }
 }
 
 /// Tapping the row opens its options, and + logs one serving.
@@ -299,6 +360,14 @@ struct QuickAddForm: View {
                     Text("Protein, carbs and fat add up to \(draft.macroCalories.whole) kcal, not \(draft.totalCalories.whole).")
                 } else {
                     Text("Leave calories blank to work them out from protein, carbs and fat.")
+                }
+            }
+            if let code = draft.barcode {
+                Section {
+                    LabeledContent("Barcode", value: code)
+                    Button("Remove Barcode", role: .destructive) { withAnimation(.state) { draft.barcode = nil } }
+                } footer: {
+                    Text("Scan this packet again to find what you enter here.")
                 }
             }
             Section { Toggle("Save to My Meals", isOn: $draft.saveToMeals) }

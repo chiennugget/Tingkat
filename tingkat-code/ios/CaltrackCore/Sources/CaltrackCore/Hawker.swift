@@ -26,6 +26,9 @@ public struct Hawker: Decodable, Sendable {
         public var excludes: [String]?
 
         enum CodingKeys: String, CodingKey { case id, name, nutrients = "n", max, excludes }
+
+        /// How it reads in an order's name, such as "extra rice".
+        var label: String { name.replacing(/\s*\(.*\)$/, with: "").lowercased() }
     }
 
     public struct Dish: Decodable, Hashable, Identifiable, Sendable {
@@ -38,8 +41,10 @@ public struct Hawker: Decodable, Sendable {
         public var addOns: [String]?
         /// Usually counted, such as prata, dim sum and drinks.
         public var countable: Bool?
+        /// The Health Promotion Board's ID, when the numbers are theirs. The hawker list has none.
+        public var hpb: String?
 
-        enum CodingKeys: String, CodingKey { case id, name, aliases, category, serving, nutrients = "n", oilG, addOns, countable }
+        enum CodingKeys: String, CodingKey { case id, name, aliases, category, serving, nutrients = "n", oilG, addOns, countable, hpb }
     }
 
     public let portions: [Portion]
@@ -102,7 +107,10 @@ public struct HawkerOrder: Hashable, Sendable {
         n.calories += extraFat * 9
         n.fat += extraFat
         for a in addOns { n = n + a.addOn.nutrients * Double(a.count) }
-        return Nutrients(calories: max(0, roundHalfUp(n.calories)), protein: max(0, round1(n.protein)), carbs: max(0, round1(n.carbs)), fat: max(0, round1(n.fat)))
+        // An egg's sodium alone says nothing about a dish that has no figure.
+        if dish.nutrients.sugar == nil { (n.sugar, n.partialSugar) = (nil, nil) }
+        if dish.nutrients.sodium == nil { (n.sodium, n.partialSodium) = (nil, nil) }
+        return n.rounded
     }
 
     /// Includes the choices, such as "Char kway teow (large, extra oily, + cockles)".
@@ -111,9 +119,31 @@ public struct HawkerOrder: Hashable, Sendable {
         if portion.factor != 1 { parts.append(portion.label.lowercased()) }
         if oil.delta != 0 && dish.oilG > 0 { parts.append(oil.label.lowercased()) }
         for a in addOns {
-            let label = a.addOn.name.replacing(/\s*\(.*\)$/, with: "").lowercased()
-            parts.append(a.addOn.max == 1 ? label : (a.count > 1 ? "\(a.count)× " : "+ ") + label)
+            parts.append(a.addOn.max == 1 ? a.addOn.label : (a.count > 1 ? "\(a.count)× " : "+ ") + a.addOn.label)
         }
         return parts.isEmpty ? dish.name : "\(dish.name) (\(parts.joined(separator: ", ")))"
+    }
+
+    /// The order that has this name, or nil if none does.
+    public init?(named name: String, list: Hawker = .shared) {
+        for dish in list.dishes where name.hasPrefix(dish.name) {
+            var order = HawkerOrder(dish, list: list)
+            for part in name.dropFirst(dish.name.count).trimmingPrefix(" (").split(separator: ", ") {
+                order.choose(part.hasSuffix(")") ? part.dropLast() : part, from: list)
+            }
+            // Putting the name together again shows whether every part was understood.
+            if order.name == name { self = order; return }
+        }
+        return nil
+    }
+
+    /// Makes the choice written as `part` in a name, such as "large" or "2× fried egg".
+    private mutating func choose(_ part: Substring, from list: Hawker) {
+        if let portion = list.portions.first(where: { $0.label.lowercased() == part }) { return self.portion = portion }
+        if let oil = list.oilLevels.first(where: { $0.label.lowercased() == part }) { return self.oil = oil }
+        let counted = part.wholeMatch(of: /(?:\+|([0-9]+)×) (.+)/)
+        let label = counted?.2 ?? part, count = counted?.1.flatMap { Int($0) } ?? 1
+        guard let addOn = (dish.addOns ?? []).compactMap(list.addOn).first(where: { $0.label == label }) else { return }
+        setCount(count, of: addOn)
     }
 }

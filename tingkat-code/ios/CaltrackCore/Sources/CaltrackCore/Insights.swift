@@ -108,11 +108,20 @@ public struct FoodSuggestion: Equatable, Sendable {
     public var totalCount: Int
 }
 
-public struct PastMeal: Equatable, Sendable {
+public struct PastMeal: Hashable, Identifiable, Sendable {
+    public var id: String { "\(date) \(slot.rawValue)" }
     public var date: DateKey
     public var slot: MealSlot
     public var entries: [FoodEntry]
     public var calories: Double
+
+    /// As it would be logged again today.
+    public var current: PastMeal {
+        var new = self
+        new.entries = entries.map(\.current)
+        new.calories = new.entries.total.calories
+        return new
+    }
 }
 
 extension FoodEntry {

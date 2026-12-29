@@ -121,6 +121,7 @@ extension OnlineFood {
 
     /// What to know before trusting the numbers.
     var caveats: [String] {
+        if isOwn { return [] }
         var text: [String] = []
         switch source {
         case .fatSecret: text.append("An estimate from FatSecret, often for a US menu.")

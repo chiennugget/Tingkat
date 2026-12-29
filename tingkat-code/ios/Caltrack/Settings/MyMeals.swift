@@ -45,7 +45,7 @@ struct MyMeals: View {
     }
 
     private func detail(_ meal: SavedMeal) -> String {
-        let macros = "\(meal.nutrients.protein.whole)g protein"
+        let macros = meal.items == nil ? "\(meal.nutrients.protein.whole)g protein" : meal.serving
         return meal.useCount == 0 ? macros : "\(macros) · logged \(meal.useCount == 1 ? "once" : "\(meal.useCount.whole) times")"
     }
 }
@@ -65,7 +65,7 @@ private struct MealEditor: View {
     private var edited: SavedMeal {
         var new = meal
         new.name = meal.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        new.nutrients = fields.nutrients
+        if new.items == nil { new.nutrients = fields.nutrients }
         return new
     }
 
@@ -74,7 +74,27 @@ private struct MealEditor: View {
         NavigationStack {
             Form {
                 Section { TextField("Name", text: $meal.name) }
-                Section("Per Serving") { NutrientRows($fields) }
+                if let items = meal.items {
+                    Section {
+                        ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                            LabeledContent(item.name, value: "\(item.total.calories.whole) kcal")
+                        }
+                        .onDelete { gone in
+                            var left = items
+                            left.remove(atOffsets: gone)
+                            meal.setItems(left)
+                        }
+                        // The last dish stays: deleting the whole meal is done from the list.
+                        .deleteDisabled(items.count == 1)
+                    } header: {
+                        Text("Dishes")
+                    } footer: {
+                        if items.count > 1 { Text("Swipe left on a dish to take it out.") }
+                    }
+                    NutritionSection(total: meal.nutrients)
+                } else {
+                    Section("Per Serving") { NutrientRows($fields) }
+                }
             }
             .navigationTitle(isNew ? "New Meal" : "Edit Meal").navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -28,6 +28,7 @@ targets:
       # Only its sign-in part.
       - package: Supabase
         product: Auth
+      - target: TingkatWidgets
     scheme: {}
     info:
       path: Caltrack/Support/Info.plist
@@ -39,11 +40,16 @@ targets:
           UIColorName: LaunchBackground
         ITSAppUsesNonExemptEncryption: false
         NSCameraUsageDescription: Tingkat reads the barcodes on food packets to look up their calories.
+        NSHealthShareUsageDescription: Tingkat shows your steps, distance, calories burned and workouts, and adds new weigh-ins to your diary. It never changes anything in Health.
         # The same public values the website is built with. Never a secret key.
         SupabaseURL: ${VITE_SUPABASE_URL}
         SupabaseKey: ${VITE_SUPABASE_ANON_KEY}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
+    entitlements:
+      path: Caltrack/Support/Caltrack.entitlements
+      properties:
+        com.apple.developer.healthkit: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.chiennugget.caltrack
@@ -51,3 +57,39 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         GENERATE_INFOPLIST_FILE: NO
+  # Reads Health itself, because shared storage doesn't survive the user's way of signing.
+  TingkatWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widgets
+        excludes: ["Support/**"]
+      - Caltrack/Activity/HealthTotals.swift
+      - Caltrack/Activity/StepGoalSignal.swift
+      - Caltrack/Design/StepTingkat.swift
+      - Caltrack/Design/Style.swift
+      - Caltrack/Design/Tingkat.swift
+      - Caltrack/Resources/Assets.xcassets
+    dependencies:
+      - package: CaltrackCore
+    info:
+      path: Widgets/Support/Info.plist
+      properties:
+        CFBundleDisplayName: Tingkat
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSHealthShareUsageDescription: Tingkat’s widgets show today’s steps, distance and calories burned. They never change anything in Health.
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: Widgets/Support/Widgets.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.chiennugget.caltrack.widgets
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: ""
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES

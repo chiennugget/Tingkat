@@ -38,7 +38,9 @@ struct OnlineFoodOptions: View {
             NutritionSection(total: total)
             Section { Toggle("Save to My Meals", isOn: $save) }
             Section {
-                if food.source == .fatSecret {
+                if food.isOwn {
+                    Text("Your Diary")
+                } else if food.source == .fatSecret {
                     FatSecretLink()
                 } else if let name = food.sourceName {
                     if let url = food.sourceURL { Link(name, destination: url) } else { Text(name) }

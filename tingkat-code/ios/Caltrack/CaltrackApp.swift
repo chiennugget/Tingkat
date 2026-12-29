@@ -9,6 +9,7 @@ extension DiaryStore {
 struct CaltrackApp: App {
     @State private var store: DiaryStore
     @State private var cloud: Cloud?
+    @State private var health = HealthReader()
 
     init() {
         let store = Self.openDiary()
@@ -24,6 +25,7 @@ struct CaltrackApp: App {
             }
             .environment(store)
             .environment(cloud)
+            .environment(health)
             .task(id: cloud.map(ObjectIdentifier.init)) { await cloud?.followAccount() }
             .task(id: cloud.map(ObjectIdentifier.init)) { await cloud?.followConnection() }
         }

@@ -11,6 +11,7 @@ struct TodayView: View {
     @State private var adding = false
     @State private var picking = false
     @State private var editing: FoodEntry?
+    @State private var saving: [FoodEntry]?
     @State private var logged = 0
 
     init(today: DateKey) {
@@ -24,13 +25,19 @@ struct TodayView: View {
             List {
                 if let cloud, let notice = cloud.backup.notice { BackupNotice(cloud: cloud, notice: notice) { openingCloud = true } }
                 Section { Tingkat(total: entries.total, goals: store.data.settings.goals) }
+                    .listSectionMargins(.bottom, 8)
                 if entries.isEmpty {
                     empty.listRowBackground(Color.clear)
                 } else {
                     Section(day == today ? "Recent Meals" : "Meals") {
-                        ForEach(entries.sorted { $0.createdAt > $1.createdAt }) { row($0) }
+                        ForEach(entries.newestFirst()) { row($0) }
                     }
                     .headerProminence(.increased)
+                    Section {
+                        SugarAndSodium(total: entries.total).monospacedDigit()
+                    } footer: {
+                        if let missing = entries.missingFigures { Text(missing) }
+                    }
                 }
             }
             .tabTitle(day == today ? "Today" : day.date.formatted(.dateTime.day().month(.wide)))
@@ -46,6 +53,10 @@ struct TodayView: View {
             .sheet(isPresented: $adding) { AddFood(store: store, day: day, slot: .now) }
             .sheet(isPresented: $openingCloud) { if let cloud { CloudBackupSheet(cloud: cloud) } }
             .sheet(item: $editing) { EditFood(entry: $0) }
+            .saveAsMeal($saving) { meal in
+                change("Save \(meal.name)") { $0.save(meal) }
+                logged += 1
+            }
         }
         .sensoryFeedback(.impact(weight: .light), trigger: logged)
         .onChange(of: day) { picking = false }
@@ -86,6 +97,7 @@ struct TodayView: View {
     private func row(_ entry: FoodEntry) -> some View {
         Button { editing = entry } label: { LoggedRow(entry: entry) }
             .foregroundStyle(.primary)
+            .listRowInsets(.vertical, 13)
             .swipeActions(edge: .trailing) {
                 Button("Delete", systemImage: "trash", role: .destructive) { delete(entry) }
                 Button("Edit", systemImage: "pencil") { editing = entry }.tint(.gray)
@@ -104,6 +116,10 @@ struct TodayView: View {
                             change("Move \(entry.name)") { $0.update(moved) }
                         }
                     }
+                }
+                let meal = store.data.entries(on: day, slot: entry.slot)
+                if meal.count > 1 {
+                    Button("Save \(entry.slot.title) as Meal", systemImage: "square.and.arrow.down") { saving = meal.newestFirst().reversed() }
                 }
                 Divider()
                 Button("Delete", systemImage: "trash", role: .destructive) { delete(entry) }
@@ -145,11 +161,9 @@ struct LoggedRow: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// Food added to another day has no meaningful time, so only its meal shows.
+    /// "7:30 PM · Dinner", the same on every row.
     private var detail: String {
-        let time = Date(timeIntervalSince1970: entry.createdAt / 1000)
-        var parts = Day.key(for: time) == entry.date ? [time.formatted(date: .omitted, time: .shortened)] : []
-        parts.append(entry.slot.title)
+        var parts = [entry.time().formatted(date: .omitted, time: .shortened), entry.slot.title]
         if entry.servings != 1 { parts.append("\(entry.servings.short) servings") }
         return parts.joined(separator: " · ")
     }

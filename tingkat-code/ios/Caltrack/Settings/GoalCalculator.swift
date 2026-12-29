@@ -129,8 +129,3 @@ extension Profile.Activity {
         }
     }
 }
-
-extension WeighIn {
-    /// Outside this, it's a slip of the finger, and one slip would bend the trend for weeks.
-    static let believable = 20.0...400.0
-}
