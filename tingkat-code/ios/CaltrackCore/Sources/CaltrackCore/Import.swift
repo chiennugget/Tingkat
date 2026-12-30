@@ -65,7 +65,8 @@ extension AppData {
             savedMealId: o["savedMealId"] as? String,
             barcode: o["barcode"] as? String,
             origin: choice(o["origin"], FoodEntry.Origin.self),
-            createdAt: repaired(o["createdAt"])
+            createdAt: repaired(o["createdAt"]),
+            minute: number(o["minute"]).flatMap { (0..<1440).contains($0) ? $0 : nil }
         )
     }
 
@@ -79,7 +80,21 @@ extension AppData {
             barcode: o["barcode"] as? String,
             useCount: repaired(o["useCount"]),
             lastUsed: number(o["lastUsed"]),
-            createdAt: repaired(o["createdAt"])
+            createdAt: repaired(o["createdAt"]),
+            items: o["items"].map { rows($0, item) }.flatMap { $0.isEmpty ? nil : $0 }
+        )
+    }
+
+    private static func item(_ o: [String: Any]) -> SavedMeal.Item? {
+        guard let name = o["name"] as? String, !name.isEmpty else { return nil }
+        let servings = repaired(o["servings"], or: 1)
+        return SavedMeal.Item(
+            name: name,
+            nutrients: nutrients(o["nutrients"]),
+            servings: servings > 0 ? servings : 1,
+            servingLabel: o["servingLabel"] as? String,
+            barcode: o["barcode"] as? String,
+            origin: choice(o["origin"], FoodEntry.Origin.self)
         )
     }
 
@@ -104,7 +119,14 @@ extension AppData {
 
     private static func nutrients(_ value: Any?) -> Nutrients {
         let o = value as? [String: Any] ?? [:]
-        return Nutrients(calories: repaired(o["calories"]), protein: repaired(o["protein"]), carbs: repaired(o["carbs"]), fat: repaired(o["fat"]))
+        /// Missing or unreadable stays missing, because 0 would be a claim.
+        func figure(_ key: String) -> Double? { number(o[key]).flatMap { $0 >= 0 ? $0 : nil } }
+        let sugar = figure("sugar"), sodium = figure("sodium")
+        return Nutrients(
+            calories: repaired(o["calories"]), protein: repaired(o["protein"]), carbs: repaired(o["carbs"]), fat: repaired(o["fat"]),
+            sugar: sugar, sodium: sodium,
+            partialSugar: sugar != nil && isTrue(o["partialSugar"]) ? true : nil, partialSodium: sodium != nil && isTrue(o["partialSodium"]) ? true : nil
+        )
     }
 
     /// Unlike the web app, an unusable setting falls back to its default here instead of being kept.
@@ -121,6 +143,7 @@ extension AppData {
                 waterMl: number(g["waterMl"]) ?? s.goals.waterMl
             )
         }
+        s.stepGoal = number(o["stepGoal"]).flatMap { Settings.stepGoals.contains($0) ? $0 : nil }
         if let p = o["profile"] as? [String: Any],
            let sex = choice(p["sex"], Profile.Sex.self),
            let age = number(p["age"]),

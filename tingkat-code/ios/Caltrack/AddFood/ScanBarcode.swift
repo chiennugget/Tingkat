@@ -7,8 +7,10 @@ struct ScanBarcode: View {
     struct Route: Hashable {}
     private enum Status: Equatable { case waiting, looking, missing, failed(offline: Bool) }
 
+    /// Something in the diary with this barcode. Asked first, so a packet seen before needs no connection.
+    let own: (String) -> FoodEntry?
     let found: (OnlineFood) -> Void
-    let quickAdd: () -> Void
+    let quickAdd: (_ barcode: String) -> Void
     @Environment(\.openURL) private var openURL
     @State private var code = ""
     @State private var status = Status.waiting
@@ -51,12 +53,15 @@ struct ScanBarcode: View {
                 Section { SearchingRow() }
             case .missing:
                 Section {
-                    Button("Add It Yourself", action: quickAdd)
+                    Button("Add It Yourself") { quickAdd(asked) }
                 } footer: {
-                    Text("Open Food Facts has no calories for \(code). Copy them from the packet instead.")
+                    Text("Open Food Facts has no calories for \(code). Copy them from the packet once, and scanning it finds them next time.")
                 }
             case .failed(let offline):
-                Section { FailedRow(offline: offline, retry: lookUp) }
+                Section {
+                    FailedRow(offline: offline, retry: lookUp)
+                    Button("Add It Yourself") { quickAdd(asked) }
+                }
             }
         }
         .scrollDismissesKeyboard(.interactively)
@@ -90,6 +95,10 @@ struct ScanBarcode: View {
     private func lookUp() {
         task?.cancel()
         asked = code
+        if let entry = own(code) {
+            status = .waiting
+            return found(OnlineFood(own: entry))
+        }
         status = .looking
         task = Task {
             do {

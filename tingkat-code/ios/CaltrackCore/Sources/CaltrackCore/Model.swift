@@ -5,14 +5,22 @@ import Foundation
 
 public struct Nutrients: Codable, Hashable, Sendable {
     public var calories, protein, carbs, fat: Double
+    /// Grams of sugar and milligrams of sodium. Nil when nobody published a figure, which isn't the same as 0.
+    public var sugar, sodium: Double?
+    /// True when some of the food had no figure for it, so the real amount is higher. Never false.
+    public var partialSugar, partialSodium: Bool?
 
     public static let zero = Nutrients(calories: 0, protein: 0, carbs: 0, fat: 0)
 
-    public init(calories: Double, protein: Double, carbs: Double, fat: Double) {
+    public init(calories: Double, protein: Double, carbs: Double, fat: Double, sugar: Double? = nil, sodium: Double? = nil, partialSugar: Bool? = nil, partialSodium: Bool? = nil) {
         self.calories = calories
         self.protein = protein
         self.carbs = carbs
         self.fat = fat
+        self.sugar = sugar
+        self.sodium = sodium
+        self.partialSugar = partialSugar
+        self.partialSodium = partialSodium
     }
 }
 
@@ -38,12 +46,15 @@ public struct FoodEntry: Codable, Hashable, Identifiable, Sendable {
     public var savedMealId: String?
     public var barcode: String?
     public var origin: Origin?
+    /// When it was logged.
     public var createdAt: Double
+    /// When it was eaten, in minutes after midnight on `date`. Only there once someone has set it; `time` fills the gap.
+    public var minute: Double?
 
     public init(
         id: String = newID(), date: DateKey, slot: MealSlot, name: String, nutrients: Nutrients,
         servings: Double = 1, servingLabel: String? = nil, source: Source, savedMealId: String? = nil,
-        barcode: String? = nil, origin: Origin? = nil, createdAt: Double = Date.now.milliseconds
+        barcode: String? = nil, origin: Origin? = nil, createdAt: Double = Date.now.milliseconds, minute: Double? = nil
     ) {
         self.id = id
         self.date = date
@@ -57,23 +68,49 @@ public struct FoodEntry: Codable, Hashable, Identifiable, Sendable {
         self.barcode = barcode
         self.origin = origin
         self.createdAt = createdAt
+        self.minute = minute
     }
 }
 
 public struct SavedMeal: Codable, Hashable, Identifiable, Sendable {
+    /// One dish of a meal saved with several.
+    public struct Item: Codable, Hashable, Sendable {
+        public var name: String
+        /// For one serving.
+        public var nutrients: Nutrients
+        public var servings: Double
+        public var servingLabel: String?
+        public var barcode: String?
+        public var origin: FoodEntry.Origin?
+
+        public init(name: String, nutrients: Nutrients, servings: Double = 1, servingLabel: String? = nil, barcode: String? = nil, origin: FoodEntry.Origin? = nil) {
+            self.name = name
+            self.nutrients = nutrients
+            self.servings = servings
+            self.servingLabel = servingLabel
+            self.barcode = barcode
+            self.origin = origin
+        }
+
+        public var total: Nutrients { nutrients * servings }
+    }
+
     public var id: String
     public var name: String
+    /// For the whole meal, dishes included, so the website and older versions can still use it.
     public var nutrients: Nutrients
     public var servingLabel: String?
     public var barcode: String?
     public var useCount: Double
     public var lastUsed: Double?
     public var createdAt: Double
+    /// The dishes, if it was saved with several. Logging it adds each of them.
+    public var items: [Item]?
 
     public init(
         id: String = newID(), name: String, nutrients: Nutrients, servingLabel: String? = nil,
         barcode: String? = nil, useCount: Double = 0, lastUsed: Double? = nil,
-        createdAt: Double = Date.now.milliseconds
+        createdAt: Double = Date.now.milliseconds, items: [Item]? = nil
     ) {
         self.id = id
         self.name = name
@@ -83,10 +120,14 @@ public struct SavedMeal: Codable, Hashable, Identifiable, Sendable {
         self.useCount = useCount
         self.lastUsed = lastUsed
         self.createdAt = createdAt
+        self.items = items
     }
 }
 
 public struct WeighIn: Codable, Hashable, Sendable {
+    /// In kilograms. Outside this, it's a slip of the finger, and one slip would bend the trend for weeks.
+    public static let believable = 20.0...400.0
+
     public var date: DateKey
     public var weightKg: Double
     public var note: String?
@@ -159,6 +200,8 @@ public struct Settings: Codable, Hashable, Sendable {
     public var waterUnit = WaterUnit.ml
     public var goals = Goals(calories: 2000, protein: 150, carbs: 200, fat: 67)
     public var profile: Profile?
+    /// Steps a day, once it has been changed. `dailySteps` fills the gap. The website ignores it.
+    public var stepGoal: Double?
 
     public init() {}
 }

@@ -1,12 +1,41 @@
 import Foundation
 
 extension Nutrients {
+    /// A missing sugar or sodium figure stays missing if neither side has one. If only one side does, the sum is partial.
     public static func + (a: Nutrients, b: Nutrients) -> Nutrients {
-        Nutrients(calories: a.calories + b.calories, protein: a.protein + b.protein, carbs: a.carbs + b.carbs, fat: a.fat + b.fat)
+        func sum(_ key: KeyPath<Nutrients, Double?>, _ partial: KeyPath<Nutrients, Bool?>) -> (Double?, Bool?) {
+            if a[keyPath: key] == nil && b[keyPath: key] == nil { return (nil, nil) }
+            /// Taking food away, such as chicken skin, can't leave a figure too low.
+            func lacks(_ n: Nutrients) -> Bool { n[keyPath: partial] == true || n[keyPath: key] == nil && n.calories > 0 }
+            return ((a[keyPath: key] ?? 0) + (b[keyPath: key] ?? 0), lacks(a) || lacks(b) ? true : nil)
+        }
+        let (sugar, partialSugar) = sum(\.sugar, \.partialSugar), (sodium, partialSodium) = sum(\.sodium, \.partialSodium)
+        return Nutrients(
+            calories: a.calories + b.calories, protein: a.protein + b.protein, carbs: a.carbs + b.carbs, fat: a.fat + b.fat,
+            sugar: sugar, sodium: sodium, partialSugar: partialSugar, partialSodium: partialSodium
+        )
     }
 
     public static func * (n: Nutrients, factor: Double) -> Nutrients {
-        Nutrients(calories: n.calories * factor, protein: n.protein * factor, carbs: n.carbs * factor, fat: n.fat * factor)
+        Nutrients(
+            calories: n.calories * factor, protein: n.protein * factor, carbs: n.carbs * factor, fat: n.fat * factor,
+            sugar: n.sugar.map { $0 * factor }, sodium: n.sodium.map { $0 * factor }, partialSugar: n.partialSugar, partialSodium: n.partialSodium
+        )
+    }
+
+    /// As it's logged: whole calories and milligrams, grams to one decimal place, and never below 0.
+    public var rounded: Nutrients {
+        Nutrients(
+            calories: max(0, roundHalfUp(calories)), protein: max(0, round1(protein)), carbs: max(0, round1(carbs)), fat: max(0, round1(fat)),
+            sugar: sugar.map { max(0, round1($0)) }, sodium: sodium.map { max(0, roundHalfUp($0)) },
+            partialSugar: partialSugar, partialSodium: partialSodium
+        )
+    }
+
+    /// True for the same numbers, or for something logged before sugar and sodium were kept that is otherwise the same.
+    func isLogged(as n: Nutrients) -> Bool {
+        if self == n { return true }
+        return n.sugar == nil && n.sodium == nil && n == Nutrients(calories: calories, protein: protein, carbs: carbs, fat: fat)
     }
 
     /// Calories implied by the macros, for checking a quick add.
@@ -21,6 +50,21 @@ extension FoodEntry {
 
 extension Sequence<FoodEntry> {
     public var total: Nutrients { reduce(.zero) { $0 + $1.total } }
+
+    /// Which figures are missing, or only cover part of a food, and for how many. Nil when they're all there.
+    public var missingFigures: String? {
+        func noSugar(_ entry: FoodEntry) -> Bool { entry.nutrients.sugar == nil || entry.nutrients.partialSugar == true }
+        func noSodium(_ entry: FoodEntry) -> Bool { entry.nutrients.sodium == nil || entry.nutrients.partialSodium == true }
+        let sugar = count(where: noSugar), sodium = count(where: noSodium)
+        let all = count { _ in true }, foods = "\(all) \(all == 1 ? "food" : "foods")"
+        switch (sugar, sodium) {
+        case (0, 0): return nil
+        case (_, 0): return "Full sugar figures are missing for \(sugar) of \(foods)."
+        case (0, _): return "Full sodium figures are missing for \(sodium) of \(foods)."
+        case _ where allSatisfy { noSugar($0) == noSodium($0) }: return "Full sugar and sodium figures are missing for \(sugar) of \(foods)."
+        default: return "Full sugar figures are missing for \(sugar) of \(foods), and sodium for \(sodium)."
+        }
+    }
 }
 
 public struct DaySummary: Equatable, Sendable {

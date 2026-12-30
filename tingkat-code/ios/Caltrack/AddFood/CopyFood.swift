@@ -18,7 +18,7 @@ struct CopyFood: View {
     }
 
     var body: some View {
-        let entries = store.data.entries(on: source)
+        let entries = store.data.entries(on: source).map(\.current)
         let chosen = Set(entries.map(\.id)).subtracting(skipped)
         List {
             Section {

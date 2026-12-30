@@ -31,7 +31,9 @@ public struct OnlineFood: Hashable, Identifiable, Sendable {
     public var brand: String?
     /// The first is the one to start with.
     public var measures: [Measure]
-    public var origin: FoodEntry.Origin
+    public var origin: FoodEntry.Origin?
+    /// Found in the user's own diary, not online.
+    public var isOwn = false
     /// The market the figures describe, such as "SG" or "JP".
     public var region: String?
     /// Some of protein, carbs and fat weren't published, so they count as 0.
@@ -60,6 +62,16 @@ public struct OnlineFood: Hashable, Identifiable, Sendable {
     }
 }
 
+extension OnlineFood {
+    /// Something logged before, to log again. If it was weighed, the weight can be changed.
+    public init(own entry: FoodEntry) {
+        self.init(id: "own:\(entry.id)", source: .packaged, name: entry.name, measures: [.servings(entry.nutrients, label: entry.servingLabel)], origin: entry.origin, isOwn: true, barcode: entry.barcode)
+        if let weight = entry.servingLabel?.wholeMatch(of: /([0-9.]+) ?(g|ml)/), let amount = Double(weight.1), amount > 0 {
+            measures.append(.weight(entry.nutrients * (100 / amount), weight.2 == "g" ? .g : .ml, usual: amount))
+        }
+    }
+}
+
 private func plain(_ n: Double) -> String { n == n.rounded() ? String(Int(n)) : String(n) }
 
 // MARK: Reading what the services send
@@ -82,21 +94,24 @@ extension String {
     }
 }
 
-private func rounded(_ kcal: Double, _ p: Double?, _ c: Double?, _ f: Double?) -> Nutrients {
-    Nutrients(calories: roundHalfUp(kcal), protein: round1(p ?? 0), carbs: round1(c ?? 0), fat: round1(f ?? 0))
+private func rounded(_ kcal: Double, _ p: Double?, _ c: Double?, _ f: Double?, sugar: Double? = nil, sodium: Double? = nil) -> Nutrients {
+    Nutrients(
+        calories: roundHalfUp(kcal), protein: round1(p ?? 0), carbs: round1(c ?? 0), fat: round1(f ?? 0),
+        sugar: sugar.map(round1), sodium: sodium.map(roundHalfUp)
+    )
 }
 
 /// A row of our own restaurant table.
 struct RestaurantRow: Decodable {
     var item_id: String
     var restaurant_name, item_name, variant, basis, confidence, region, notes, source_name, source_url: String?
-    var serving_size_g, serving_size_ml, calories_kcal, protein_g, carbs_g, fat_g: LooseNumber?
+    var serving_size_g, serving_size_ml, calories_kcal, protein_g, carbs_g, fat_g, sugar_g, sodium_mg: LooseNumber?
 
     /// Nil without calories, as there'd be nothing to log.
     var food: OnlineFood? {
         guard let kcal = calories_kcal?.value, let name = item_name?.orNil else { return nil }
         let p = protein_g?.value, c = carbs_g?.value, f = fat_g?.value
-        let n = rounded(kcal, p, c, f)
+        let n = rounded(kcal, p, c, f, sugar: sugar_g?.value, sodium: sodium_mg?.value)
         let measure: OnlineFood.Measure = switch basis {
         case "per_100g": .weight(n, .g, usual: serving_size_g?.value ?? 100)
         case "per_100ml": .weight(n, .ml, usual: serving_size_ml?.value ?? 100)
@@ -165,7 +180,9 @@ struct PackagedProduct: Decodable {
     private func nutrients(_ per: String) -> Nutrients? {
         func read(_ key: String) -> Double? { nutriments?["\(key)_\(per)"]?.value }
         guard let kcal = read("energy-kcal") ?? (read("energy-kj") ?? read("energy")).map({ $0 / 4.184 }) else { return nil }
-        return rounded(kcal, read("proteins"), read("carbohydrates"), read("fat"))
+        // Salt is 2.5 times its sodium, and both come in grams.
+        let sodium = (read("sodium") ?? read("salt").map { $0 / 2.5 }).map { $0 * 1000 }
+        return rounded(kcal, read("proteins"), read("carbohydrates"), read("fat"), sugar: read("sugars"), sodium: sodium)
     }
 
     func food(code asked: String? = nil) -> OnlineFood? {
@@ -174,7 +191,9 @@ struct PackagedProduct: Decodable {
         // "240.0g" reads better as "240g".
         let label = serving_size?.orNil?.replacing(/(\d)\.0(?=\D|$)/) { $0.1 }
         let serving = nutrients("serving") ?? grams.map {
-            rounded(per100.calories * $0 / 100, per100.protein * $0 / 100, per100.carbs * $0 / 100, per100.fat * $0 / 100)
+            let grams = $0
+            func part(_ n: Double) -> Double { n * grams / 100 }
+            return rounded(part(per100.calories), part(per100.protein), part(per100.carbs), part(per100.fat), sugar: per100.sugar.map(part), sodium: per100.sodium.map(part))
         }
         let weight = OnlineFood.Measure.weight(per100, .g, usual: grams ?? 100)
         return OnlineFood(

@@ -16,7 +16,7 @@ struct OnlineFoodTests {
     func json(_ n: Nutrients) -> Object { ["calories": n.calories, "protein": n.protein, "carbs": n.carbs, "fat": n.fat] }
 
     func menuItem(_ food: OnlineFood) -> Object {
-        var answer: Object = ["name": food.fullName, "origin": food.origin.rawValue, "incomplete": food.macrosIncomplete, "usual": food.measures[0].usual]
+        var answer: Object = ["name": food.fullName, "origin": food.origin?.rawValue ?? "", "incomplete": food.macrosIncomplete, "usual": food.measures[0].usual]
         switch food.measures[0] {
         case .servings(let n, let label): (answer["basis"], answer["nutrients"], answer["label"]) = ("per_serving", json(n), label ?? "1 serving")
         case .weight(let n, let unit, _): (answer["basis"], answer["nutrients"]) = ("per_100\(unit.rawValue)", json(n))

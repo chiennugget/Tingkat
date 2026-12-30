@@ -22,6 +22,22 @@ public enum Day {
         return calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2], hour: 12)) ?? .now
     }
 
+    /// A time on that day, from the minutes after midnight.
+    public static func date(_ key: DateKey, minute: Double, in timeZone: TimeZone = .current) -> Date {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let whole = Int(minute)
+        return calendar.date(bySettingHour: whole / 60, minute: whole % 60, second: 0, of: date(key, in: timeZone)) ?? date(key, in: timeZone)
+    }
+
+    /// Minutes after midnight, whatever the day.
+    public static func minute(of time: Date, in timeZone: TimeZone = .current) -> Double {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let c = calendar.dateComponents([.hour, .minute], from: time)
+        return Double(c.hour! * 60 + c.minute!)
+    }
+
     public static func adding(_ days: Int, to key: DateKey) -> DateKey {
         self.key(number: number(key) + days)
     }

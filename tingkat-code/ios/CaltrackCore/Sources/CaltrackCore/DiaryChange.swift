@@ -3,7 +3,7 @@ import Foundation
 /// One change that can be undone.
 public struct DiaryChange: Sendable {
     /// The screen that offers Undo for it.
-    public enum Scope: Hashable, Sendable { case day(DateKey), weight, savedMeals, goals, diary }
+    public enum Scope: Hashable, Sendable { case day(DateKey), weight, savedMeals, goals, steps, diary }
 
     var name: String
     var scope: Scope
@@ -39,6 +39,7 @@ extension AppData {
         restore(\.water)
         restore(\.settings.goals)
         restore(\.settings.profile)
+        restore(\.settings.stepGoal)
         restore(\.settings.weightUnit)
         restore(\.settings.waterUnit)
         restore(\.meta)

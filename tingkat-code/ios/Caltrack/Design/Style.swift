@@ -2,11 +2,14 @@ import CaltrackCore
 import SwiftUI
 
 // The whole app's look: Apple's own components, text styles and background colours, one green accent,
-// and a colour for each macro. Nothing else defines a colour.
+// a colour for each macro, one for going over the calorie goal and the teh tarik browns of the steps tingkat.
+// Nothing else defines a colour.
 
 extension ShapeStyle where Self == Color {
     /// The accent behind white symbols, so darker than the accent itself in dark mode.
     static var prominent: Color { .pair(light: 0x2F6B34, dark: 0x33803D) }
+    /// The figure for going over the calorie goal: Apple's orange, darker on white so it can be read.
+    static var over: Color { .pair(light: 0xB85000, dark: 0xFF9230) }
 }
 
 enum Macro: String, CaseIterable {
@@ -29,7 +32,18 @@ enum Macro: String, CaseIterable {
     }
 }
 
+/// The steps tingkat. Its tins stay light in dark mode, so the face and words on them are dark in both.
+enum TehTarik {
+    static let tins: [Color] = [.pair(light: 0xF4D5A6, dark: 0xEABF7D), .pair(light: 0xE3B47A, dark: 0xDAA86A), .pair(light: 0xC98F58, dark: 0xBE824A)]
+    static let rim = Color.pair(light: 0x8F5A2C, dark: 0x9C6E45), lid = Color.pair(light: 0xFBE6C3, dark: 0xF4D197)
+    static let knob = Color.pair(light: 0xC09970, dark: 0xBC905C), inside = Color.pair(light: 0xDEDEDF, dark: 0x0B0B0C)
+    static let ink = Color.pair(light: 0x2A1C1E, dark: 0x2A1C1E), blush = Color.pair(light: 0xE8735A, dark: 0xF08C73)
+}
+
 extension Color {
+    /// What Apple's own widgets use. iOS adds the shine on top, so a grey here ends up lighter than its neighbours.
+    static let widgetBackground = pair(light: 0xFFFFFF, dark: 0x000000)
+
     fileprivate static func pair(light: UInt32, dark: UInt32) -> Color {
         Color(uiColor: UIColor { traits in
             let hex = traits.userInterfaceStyle == .dark ? dark : light
